@@ -1,0 +1,65 @@
+id: 9c2e7a14-3b6d-4f80-a5e2-7d14c8b03f22
+name: Cyware Intel Exchange - Spike in new high-risk indicators
+description: |
+  Many more new high-risk indicators (CTIX score 80 or more) arrived from Cyware Intel Exchange (CTIX) in the last day than usual: at least 3 times the daily average of the previous 7 days, and at least 10. A sudden rise often means a new campaign. The rule runs once a day and raises one alert with the count, the average and examples. An indicator counts as new when it was created in CTIX at most 7 days before it first arrived in Microsoft Sentinel. The thresholds are set at the start of the query.
+severity: Medium
+status: Available
+requiredDataConnectors:
+  - connectorId: ThreatIntelligenceUploadIndicatorsAPI
+    dataTypes:
+      - ThreatIntelIndicators
+queryFrequency: 1d
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1071
+query: |
+  let lookback = 14d;
+  let endTime = now();
+  let currentWindow = 1d;   // same as the rule frequency
+  let baselineDays = 7;   // days before the current window that make the daily average
+  let spikeFactor = 3.0;
+  let minCount = 10;
+  let minScore = 80;
+  let maxIndicatorAge = 7d;   // created in CTIX at most this long before it first arrived
+  let Flag = (v: dynamic) { coalesce(tobool(v), false) };
+  ThreatIntelIndicators
+  | where TimeGenerated > ago(lookback)
+  | where SourceSystem == "CywareIntelExchange"
+  | extend Ctix = Data.extensions
+  | where isnotempty(tostring(Ctix.ctix_id))
+  | extend CtixId = tostring(Ctix.ctix_id),
+      Indicator = ObservableValue,
+      IndicatorType = coalesce(tostring(Ctix.ioc_type), ObservableKey),
+      CtixScore = toint(Ctix.ctix_score),
+      Tlp = toupper(tostring(Ctix.tlp)),
+      CtixCreated = todatetime(Ctix.ctix_created),
+      IsCleared = Flag(Ctix.is_whitelist) or Flag(Ctix.is_deprecated) or Flag(Ctix.is_false_positive) or Flag(Ctix.is_revoked),
+      ClearedAs = strcat_array(set_difference(pack_array(
+          iff(Flag(Ctix.is_whitelist), "Allowlisted", ""), iff(Flag(Ctix.is_deprecated), "Deprecated", ""),
+          iff(Flag(Ctix.is_false_positive), "False positive", ""), iff(Flag(Ctix.is_revoked), "Revoked", "")), dynamic([""])), ", ")
+  | summarize FirstSeen = min(TimeGenerated), arg_max(TimeGenerated, *) by Id
+  // Unchanged indicators are written to the table again every week; this keeps them from counting as new.
+  | where CtixCreated > FirstSeen - maxIndicatorAge
+  | where FirstSeen > endTime - currentWindow - baselineDays * 1d
+  | where not(IsCleared) and CtixScore >= minScore
+  | summarize NewHighRiskCount = countif(FirstSeen > endTime - currentWindow),
+      BaselineCount = countif(FirstSeen <= endTime - currentWindow),
+      Examples = make_list_if(strcat(Indicator, " (", IndicatorType, ", score ", CtixScore, ")"), FirstSeen > endTime - currentWindow, 10)
+  | extend DailyAverage = round(todouble(BaselineCount) / baselineDays, 1)
+  | where NewHighRiskCount >= minCount and NewHighRiskCount >= spikeFactor * DailyAverage
+  | project NewHighRiskCount, DailyAverage, Examples = strcat_array(Examples, ", ")
+customDetails:
+  NewHighRiskCount: NewHighRiskCount
+  DailyAverage: DailyAverage
+  Examples: Examples
+alertDetailsOverride:
+  alertDisplayNameFormat: "Cyware Intel Exchange: spike in new high-risk indicators ({{NewHighRiskCount}} in the last day)"
+  alertDescriptionFormat: "{{NewHighRiskCount}} new high-risk indicators arrived from CTIX in the last day, against an average of {{DailyAverage}} per day over the previous 7 days."
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

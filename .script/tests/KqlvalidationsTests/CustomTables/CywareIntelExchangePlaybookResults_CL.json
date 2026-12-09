@@ -1,0 +1,57 @@
+{
+    "Name": "CywareIntelExchangePlaybookResults_CL",
+    "Properties": [
+        {
+            "name": "TimeGenerated",
+            "type": "datetime"
+        },
+        {
+            "name": "RunId",
+            "type": "string"
+        },
+        {
+            "name": "Playbook",
+            "type": "string"
+        },
+        {
+            "name": "Action",
+            "type": "string"
+        },
+        {
+            "name": "CtixId",
+            "type": "string"
+        },
+        {
+            "name": "Indicator",
+            "type": "string"
+        },
+        {
+            "name": "Status",
+            "type": "string"
+        },
+        {
+            "name": "Message",
+            "type": "string"
+        },
+        {
+            "name": "Details",
+            "type": "string"
+        },
+        {
+            "name": "TenantId",
+            "type": "string"
+        },
+        {
+            "name": "SourceSystem",
+            "type": "string"
+        },
+        {
+            "name": "Type",
+            "type": "string"
+        },
+        {
+            "name": "_ResourceId",
+            "type": "string"
+        }
+    ]
+}

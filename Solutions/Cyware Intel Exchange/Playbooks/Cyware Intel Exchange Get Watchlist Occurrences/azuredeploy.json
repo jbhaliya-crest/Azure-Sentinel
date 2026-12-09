@@ -1,0 +1,1133 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "metadata": {
+        "title": "Cyware Intel Exchange - Get Watchlist Occurrences",
+        "description": "Returns the occurrences of an indicator value on the CTIX watchlist: the CTIX threat data objects in which the watchlist keyword was observed, with the source, collection and matched field. Triggered from the Cyware Intel Exchange Actions workbook with the indicator value. A value that isn't on the watchlist is reported as not found.",
+        "prerequisites": [
+            "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
+            "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
+            "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+            "4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (Owner or User Access Administrator on the resource group)."
+        ],
+        "postDeployment": [
+            "**a. Authorize the Key Vault connection**",
+            "",
+            "1. Go to your logic app → API connections → select the Key Vault connection resource (Keyvault-{playbook name}).",
+            "2. Go to General → Edit API connection.",
+            "3. Click Authorize and sign in with an account that has Get and List permissions on secrets in the Key Vault (Key Vault Secrets User on an RBAC vault).",
+            "4. Click Save.",
+            "",
+            "The playbook reads the Key Vault as this account. Redeploying the playbook resets the connection: authorize it again after every redeployment. Until then, runs fail on the Get_CTIX_Access_ID step with Unauthorized.",
+            "",
+            "**b. Results table and role (created by the deployment)**",
+            "",
+            "The deployment creates the table CywareIntelExchangeWatchlistOccurrences_CL, a data collection rule CywareIntel-DCR-{unique ID} that writes to it, and the Monitoring Metrics Publisher role on that rule for the playbook's managed identity. Nothing has to be assigned by hand.",
+            "",
+            "Right after deployment the role can take a few minutes to apply; a run in that window fails with HTTP 403 on the table write and can be resubmitted. The first rows can take up to 15 minutes to appear after the table is created; later runs a few minutes.",
+            "",
+            "If the deploying account could not create the role assignment, assign it manually: go to Monitor → Data Collection Rules → CywareIntel-DCR-{unique ID} → Access control (IAM) → Add role assignment → Monitoring Metrics Publisher → Managed identity → Logic app → this playbook.",
+            "",
+            "**c. Allow workbook users to run the playbook**",
+            "",
+            "Users who run the playbook from the Cyware Intel Exchange Actions workbook need the Logic App Operator (or Logic App Contributor) role on this playbook or its resource group, and at least the Reader role on the resource group so that the playbook appears in the workbook's playbook list.",
+            "",
+            "**d. CTIX permissions**",
+            "",
+            "The CTIX Open API credential must belong to a CTIX user that is allowed to view the watchlist."
+        ],
+        "prerequisitesDeployTemplateFile": "",
+        "lastUpdateTime": "2026-11-16",
+        "entities": [],
+        "tags": [
+            "Cyware",
+            "CTIX",
+            "Threat Intelligence",
+            "Watchlist"
+        ],
+        "support": {
+            "tier": "Partner",
+            "name": "Cyware",
+            "link": "https://cyware.com/contact-us"
+        },
+        "author": {
+            "name": "Cyware"
+        },
+        "releaseNotes": [
+            {
+                "version": "1.0.0",
+                "title": "Cyware Intel Exchange - Get Watchlist Occurrences",
+                "notes": [
+                    "Initial version"
+                ]
+            }
+        ]
+    },
+    "parameters": {
+        "PlaybookName": {
+            "type": "string",
+            "defaultValue": "CywareIntelExchange-GetWatchlistOccurrences",
+            "metadata": {
+                "description": "Name of the playbook (Logic App)."
+            }
+        },
+        "CTIXBaseURL": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
+            }
+        },
+        "KeyVaultName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+            }
+        },
+        "TenantId": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Microsoft Entra ID Tenant ID where the Key Vault is located. Found in Azure Portal → Microsoft Entra ID → Overview"
+            }
+        },
+        "WorkspaceName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Microsoft Sentinel (Log Analytics) workspace, in this resource group. The playbook writes its results to the CywareIntelExchangeWatchlistOccurrences_CL table there."
+            }
+        }
+    },
+    "variables": {
+        "KeyvaultConnectionName": "[concat('Keyvault-', parameters('PlaybookName'))]",
+        "WorkspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('WorkspaceName'))]",
+        "ResultsTableDeploymentName": "[concat(parameters('PlaybookName'), '-results-table')]",
+        "DcrName": "[concat('CywareIntel-DCR-', uniqueString(resourceGroup().id, parameters('PlaybookName')))]",
+        "DcrId": "[resourceId('Microsoft.Insights/dataCollectionRules', variables('DcrName'))]",
+        "MonitoringMetricsPublisher": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]",
+        "MonitorAudience": "[if(equals(environment().name, 'AzureUSGovernment'), 'https://monitor.azure.us', if(equals(environment().name, 'AzureChinaCloud'), 'https://monitor.azure.cn', 'https://monitor.azure.com'))]"
+    },
+    "resources": [
+        {
+            "type": "Microsoft.Resources/deployments",
+            "apiVersion": "2025-04-01",
+            "name": "[variables('ResultsTableDeploymentName')]",
+            "properties": {
+                "mode": "Incremental",
+                "expressionEvaluationOptions": {
+                    "scope": "inner"
+                },
+                "parameters": {
+                    "workspaceName": {
+                        "value": "[parameters('WorkspaceName')]"
+                    },
+                    "workspaceLocation": {
+                        "value": "[reference(variables('WorkspaceId'), '2025-07-01', 'Full').location]"
+                    },
+                    "dcrName": {
+                        "value": "[variables('DcrName')]"
+                    }
+                },
+                "template": {
+                    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                    "contentVersion": "1.0.0.0",
+                    "parameters": {
+                        "workspaceName": {
+                            "type": "string"
+                        },
+                        "workspaceLocation": {
+                            "type": "string"
+                        },
+                        "dcrName": {
+                            "type": "string"
+                        }
+                    },
+                    "resources": [
+                        {
+                            "type": "Microsoft.OperationalInsights/workspaces/tables",
+                            "apiVersion": "2025-07-01",
+                            "name": "[concat(parameters('workspaceName'), '/CywareIntelExchangeWatchlistOccurrences_CL')]",
+                            "properties": {
+                                "schema": {
+                                    "name": "CywareIntelExchangeWatchlistOccurrences_CL",
+                                    "columns": [
+                                        {
+                                            "name": "TimeGenerated",
+                                            "type": "datetime"
+                                        },
+                                        {
+                                            "name": "RunId",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "Value",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "CtixId",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "Found",
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "name": "WatchlistId",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "IsActive",
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "name": "TotalOccurrences",
+                                            "type": "int"
+                                        },
+                                        {
+                                            "name": "ObjectId",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "ObjectType",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "ObjectName",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "MatchedField",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "Source",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "Collection",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "name": "OccurrenceTime",
+                                            "type": "datetime"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "type": "Microsoft.Insights/dataCollectionRules",
+                            "apiVersion": "2024-03-11",
+                            "name": "[parameters('dcrName')]",
+                            "location": "[parameters('workspaceLocation')]",
+                            "kind": "Direct",
+                            "dependsOn": [
+                                "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'CywareIntelExchangeWatchlistOccurrences_CL')]"
+                            ],
+                            "properties": {
+                                "streamDeclarations": {
+                                    "Custom-CywareIntelExchangeWatchlistOccurrences": {
+                                        "columns": [
+                                            {
+                                                "name": "TimeGenerated",
+                                                "type": "datetime"
+                                            },
+                                            {
+                                                "name": "RunId",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "Value",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "CtixId",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "Found",
+                                                "type": "boolean"
+                                            },
+                                            {
+                                                "name": "WatchlistId",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "IsActive",
+                                                "type": "boolean"
+                                            },
+                                            {
+                                                "name": "TotalOccurrences",
+                                                "type": "int"
+                                            },
+                                            {
+                                                "name": "ObjectId",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "ObjectType",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "ObjectName",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "MatchedField",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "Source",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "Collection",
+                                                "type": "string"
+                                            },
+                                            {
+                                                "name": "OccurrenceTime",
+                                                "type": "datetime"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "destinations": {
+                                    "logAnalytics": [
+                                        {
+                                            "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+                                            "name": "workspace"
+                                        }
+                                    ]
+                                },
+                                "dataFlows": [
+                                    {
+                                        "streams": [
+                                            "Custom-CywareIntelExchangeWatchlistOccurrences"
+                                        ],
+                                        "destinations": [
+                                            "workspace"
+                                        ],
+                                        "transformKql": "source",
+                                        "outputStream": "Custom-CywareIntelExchangeWatchlistOccurrences_CL"
+                                    }
+                                ]
+                            }
+                        }
+                    ],
+                    "outputs": {
+                        "ingestionUrl": {
+                            "type": "string",
+                            "value": "[uri(reference(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName')), '2024-03-11').endpoints.logsIngestion, concat('/dataCollectionRules/', reference(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName')), '2024-03-11').immutableId, '/streams/Custom-CywareIntelExchangeWatchlistOccurrences?api-version=2023-01-01'))]"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Web/connections",
+            "apiVersion": "2016-06-01",
+            "name": "[variables('KeyvaultConnectionName')]",
+            "location": "[resourceGroup().location]",
+            "kind": "V1",
+            "properties": {
+                "displayName": "[variables('KeyvaultConnectionName')]",
+                "customParameterValues": {},
+                "parameterValues": {
+                    "token:TenantId": "[trim(parameters('TenantId'))]",
+                    "token:grantType": "code",
+                    "vaultName": "[trim(parameters('KeyVaultName'))]"
+                },
+                "api": {
+                    "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/Keyvault')]"
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Logic/workflows",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/connections', variables('KeyvaultConnectionName'))]",
+                "[resourceId('Microsoft.Resources/deployments', variables('ResultsTableDeploymentName'))]"
+            ],
+            "apiVersion": "2019-05-01",
+            "name": "[parameters('PlaybookName')]",
+            "location": "[resourceGroup().location]",
+            "tags": {
+                "hidden-SentinelTemplateName": "CywareIntelExchangeGetWatchlistOccurrences",
+                "hidden-SentinelTemplateVersion": "1.0.0"
+            },
+            "identity": {
+                "type": "SystemAssigned"
+            },
+            "properties": {
+                "state": "Enabled",
+                "definition": {
+                    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+                    "contentVersion": "1.0.0.0",
+                    "parameters": {
+                        "$connections": {
+                            "type": "Object",
+                            "defaultValue": {}
+                        },
+                        "BaseUrl": {
+                            "type": "String",
+                            "defaultValue": ""
+                        },
+                        "IngestionUrl": {
+                            "type": "String",
+                            "defaultValue": ""
+                        }
+                    },
+                    "triggers": {
+                        "manual": {
+                            "type": "Request",
+                            "kind": "Http",
+                            "inputs": {
+                                "method": "POST",
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "value": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Indicator value to look up as a CTIX watchlist keyword (case-insensitive exact match), or the CTIX ID of an indicator. An ID is replaced by the indicator's value in CTIX; an ID that CTIX does not know is used as text."
+                                        }
+                                    },
+                                    "required": [
+                                        "value"
+                                    ]
+                                }
+                            },
+                            "operationOptions": "EnableSchemaValidation"
+                        }
+                    },
+                    "actions": {
+                        "Initialize_Page": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "Page",
+                                        "type": "integer",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "runAfter": {}
+                        },
+                        "Process": {
+                            "type": "Scope",
+                            "actions": {
+                                "Get_CTIX_Access_ID": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Access-ID')}/value"
+                                    },
+                                    "runAfter": {},
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Get_CTIX_Secret_Key": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Secret-Key')}/value"
+                                    },
+                                    "runAfter": {},
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Get_CTIX_access_token": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "method": "POST",
+                                        "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                                        "headers": {
+                                            "Content-Type": "application/x-www-form-urlencoded",
+                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                        },
+                                        "body": "grant_type=client_credentials&client_id=@{encodeUriComponent(body('Get_CTIX_Access_ID')?['value'])}&client_secret=@{encodeUriComponent(body('Get_CTIX_Secret_Key')?['value'])}"
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Access_ID": [
+                                            "Succeeded"
+                                        ],
+                                        "Get_CTIX_Secret_Key": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Until_keyword_found": {
+                                    "type": "Until",
+                                    "expression": "@or(not(equals(variables('WatchlistId'), '')), empty(body('List_watchlist_keywords')?['next']))",
+                                    "limit": {
+                                        "count": 5000,
+                                        "timeout": "P90D"
+                                    },
+                                    "actions": {
+                                        "List_watchlist_keywords": {
+                                            "type": "Http",
+                                            "inputs": {
+                                                "method": "GET",
+                                                "uri": "@{parameters('BaseUrl')}/ingestion/watchlist/",
+                                                "headers": {
+                                                    "Content-Type": "application/json",
+                                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
+                                                    "Authorization": "Bearer @{body('Get_CTIX_access_token')?['access_token']}"
+                                                },
+                                                "queries": {
+                                                    "page": "@{variables('Page')}",
+                                                    "page_size": "100"
+                                                }
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "Filter_keyword": {
+                                            "type": "Query",
+                                            "inputs": {
+                                                "from": "@coalesce(body('List_watchlist_keywords')?['results'], json('[]'))",
+                                                "where": "@equals(toLower(string(item()?['name'])), toLower(variables('Value')))"
+                                            },
+                                            "runAfter": {
+                                                "List_watchlist_keywords": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "If_keyword_on_page": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "greater": [
+                                                            "@length(body('Filter_keyword'))",
+                                                            0
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Set_WatchlistId": {
+                                                    "type": "SetVariable",
+                                                    "inputs": {
+                                                        "name": "WatchlistId",
+                                                        "value": "@{first(body('Filter_keyword'))?['id']}"
+                                                    },
+                                                    "runAfter": {}
+                                                },
+                                                "Set_IsActive": {
+                                                    "type": "SetVariable",
+                                                    "inputs": {
+                                                        "name": "IsActive",
+                                                        "value": "@bool(coalesce(first(body('Filter_keyword'))?['is_active'], false))"
+                                                    },
+                                                    "runAfter": {
+                                                        "Set_WatchlistId": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {}
+                                            },
+                                            "runAfter": {
+                                                "Filter_keyword": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "Increment_Page": {
+                                            "type": "IncrementVariable",
+                                            "inputs": {
+                                                "name": "Page",
+                                                "value": 1
+                                            },
+                                            "runAfter": {
+                                                "If_keyword_on_page": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "If_input_is_ctix_id": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "If_keyword_found": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "not": {
+                                                    "equals": [
+                                                        "@variables('WatchlistId')",
+                                                        ""
+                                                    ]
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Until_all_occurrences_read": {
+                                            "type": "Until",
+                                            "expression": "@empty(body('Get_watchlist_feeds')?['next'])",
+                                            "limit": {
+                                                "count": 5000,
+                                                "timeout": "P90D"
+                                            },
+                                            "actions": {
+                                                "Get_watchlist_feeds": {
+                                                    "type": "Http",
+                                                    "inputs": {
+                                                        "method": "GET",
+                                                        "uri": "@{parameters('BaseUrl')}/ingestion/watchlist/@{variables('WatchlistId')}/feeds/",
+                                                        "headers": {
+                                                            "Content-Type": "application/json",
+                                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
+                                                            "Authorization": "Bearer @{body('Get_CTIX_access_token')?['access_token']}"
+                                                        },
+                                                        "queries": {
+                                                            "page": "@{variables('FeedPage')}",
+                                                            "page_size": "100"
+                                                        }
+                                                    },
+                                                    "runAfter": {}
+                                                },
+                                                "Select_rows": {
+                                                    "type": "Select",
+                                                    "inputs": {
+                                                        "from": "@coalesce(body('Get_watchlist_feeds')?['results'], json('[]'))",
+                                                        "select": {
+                                                            "TimeGenerated": "@{utcNow()}",
+                                                            "RunId": "@{workflow()?['run']?['name']}",
+                                                            "Value": "@{variables('Value')}",
+                                                            "CtixId": "@{variables('CtixId')}",
+                                                            "Found": true,
+                                                            "WatchlistId": "@{variables('WatchlistId')}",
+                                                            "IsActive": "@variables('IsActive')",
+                                                            "TotalOccurrences": "@coalesce(body('Get_watchlist_feeds')?['total'], 0)",
+                                                            "ObjectId": "@item()?['object_id']",
+                                                            "ObjectType": "@item()?['preview']?['object_type']",
+                                                            "ObjectName": "@item()?['name']",
+                                                            "MatchedField": "@item()?['preview']?['field_name']",
+                                                            "Source": "@item()?['source']?['name']",
+                                                            "Collection": "@item()?['collection']?['name']",
+                                                            "OccurrenceTime": "@if(equals(item()?['created'], null), null, addSeconds('1970-01-01T00:00:00Z', int(item()?['created'])))"
+                                                        }
+                                                    },
+                                                    "runAfter": {
+                                                        "Get_watchlist_feeds": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                },
+                                                "If_occurrences_on_page": {
+                                                    "type": "If",
+                                                    "expression": {
+                                                        "and": [
+                                                            {
+                                                                "greater": [
+                                                                    "@length(body('Select_rows'))",
+                                                                    0
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "actions": {
+                                                        "Write_occurrences_to_table": {
+                                                            "type": "Http",
+                                                            "inputs": {
+                                                                "method": "POST",
+                                                                "uri": "@parameters('IngestionUrl')",
+                                                                "headers": {
+                                                                    "Content-Type": "application/json",
+                                                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                                                },
+                                                                "body": "@body('Select_rows')",
+                                                                "authentication": {
+                                                                    "type": "ManagedServiceIdentity",
+                                                                    "audience": "[variables('MonitorAudience')]"
+                                                                }
+                                                            },
+                                                            "runAfter": {}
+                                                        }
+                                                    },
+                                                    "else": {
+                                                        "actions": {}
+                                                    },
+                                                    "runAfter": {
+                                                        "Select_rows": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                },
+                                                "Increment_FeedPage": {
+                                                    "type": "IncrementVariable",
+                                                    "inputs": {
+                                                        "name": "FeedPage",
+                                                        "value": 1
+                                                    },
+                                                    "runAfter": {
+                                                        "If_occurrences_on_page": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "If_no_occurrences": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "equals": [
+                                                            "@coalesce(body('Get_watchlist_feeds')?['total'], 0)",
+                                                            0
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Write_keyword_row_to_table": {
+                                                    "type": "Http",
+                                                    "inputs": {
+                                                        "method": "POST",
+                                                        "uri": "@parameters('IngestionUrl')",
+                                                        "headers": {
+                                                            "Content-Type": "application/json",
+                                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                                        },
+                                                        "body": [
+                                                            {
+                                                                "TimeGenerated": "@{utcNow()}",
+                                                                "RunId": "@{workflow()?['run']?['name']}",
+                                                                "Value": "@{variables('Value')}",
+                                                                "CtixId": "@{variables('CtixId')}",
+                                                                "Found": true,
+                                                                "WatchlistId": "@{variables('WatchlistId')}",
+                                                                "IsActive": "@variables('IsActive')",
+                                                                "TotalOccurrences": "@coalesce(body('Get_watchlist_feeds')?['total'], 0)"
+                                                            }
+                                                        ],
+                                                        "authentication": {
+                                                            "type": "ManagedServiceIdentity",
+                                                            "audience": "[variables('MonitorAudience')]"
+                                                        }
+                                                    },
+                                                    "runAfter": {}
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {}
+                                            },
+                                            "runAfter": {
+                                                "Until_all_occurrences_read": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Until_keyword_found": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "else": {
+                                        "actions": {
+                                            "Write_not_found_to_table": {
+                                                "type": "Http",
+                                                "inputs": {
+                                                    "method": "POST",
+                                                    "uri": "@parameters('IngestionUrl')",
+                                                    "headers": {
+                                                        "Content-Type": "application/json",
+                                                        "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                                    },
+                                                    "body": [
+                                                        {
+                                                            "TimeGenerated": "@{utcNow()}",
+                                                            "RunId": "@{workflow()?['run']?['name']}",
+                                                            "Value": "@{variables('Value')}",
+                                                            "CtixId": "@{variables('CtixId')}",
+                                                            "Found": false,
+                                                            "TotalOccurrences": 0
+                                                        }
+                                                    ],
+                                                    "authentication": {
+                                                        "type": "ManagedServiceIdentity",
+                                                        "audience": "[variables('MonitorAudience')]"
+                                                    }
+                                                },
+                                                "runAfter": {}
+                                            },
+                                            "Respond_NotOnWatchlist": {
+                                                "type": "Response",
+                                                "kind": "Http",
+                                                "inputs": {
+                                                    "statusCode": 404,
+                                                    "headers": {
+                                                        "Content-Type": "application/json"
+                                                    },
+                                                    "body": {
+                                                        "status": "failed",
+                                                        "message": "@{concat('''', variables('Value'), ''' is not on the CTIX watchlist. Add it with Add Indicator to CTIX Watchlist first.')}"
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Write_not_found_to_table": [
+                                                        "Succeeded",
+                                                        "Failed",
+                                                        "Skipped",
+                                                        "TimedOut"
+                                                    ]
+                                                }
+                                            },
+                                            "Terminate_NotOnWatchlist": {
+                                                "type": "Terminate",
+                                                "inputs": {
+                                                    "runStatus": "Failed",
+                                                    "runError": {
+                                                        "code": "NotOnWatchlist",
+                                                        "message": "@{concat('''', variables('Value'), ''' is not on the CTIX watchlist. Add it with Add Indicator to CTIX Watchlist first.')}"
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Respond_NotOnWatchlist": [
+                                                        "Succeeded",
+                                                        "Failed",
+                                                        "Skipped",
+                                                        "TimedOut"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "Respond_success": {
+                                    "type": "Response",
+                                    "kind": "Http",
+                                    "inputs": {
+                                        "statusCode": 200,
+                                        "headers": {
+                                            "Content-Type": "application/json"
+                                        },
+                                        "body": {
+                                            "status": "success",
+                                            "value": "@{variables('Value')}",
+                                            "found": "@not(equals(variables('WatchlistId'), ''))",
+                                            "watchlistId": "@variables('WatchlistId')"
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "If_keyword_found": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "If_input_is_ctix_id": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "equals": [
+                                                    "@and(equals(length(trim(string(triggerBody()?['value']))), 36), equals(length(split(trim(string(triggerBody()?['value'])), '-')), 5))",
+                                                    true
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Get_indicator": {
+                                            "type": "Http",
+                                            "inputs": {
+                                                "method": "GET",
+                                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(trim(string(triggerBody()?['value'])))}/basic/",
+                                                "headers": {
+                                                    "Content-Type": "application/json",
+                                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
+                                                    "Authorization": "Bearer @{body('Get_CTIX_access_token')?['access_token']}"
+                                                }
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "If_indicator_found": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "equals": [
+                                                            "@outputs('Get_indicator')?['statusCode']",
+                                                            200
+                                                        ]
+                                                    },
+                                                    {
+                                                        "not": {
+                                                            "equals": [
+                                                                "@trim(string(body('Get_indicator')?['name']))",
+                                                                ""
+                                                            ]
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Set_Value_from_ctix": {
+                                                    "type": "SetVariable",
+                                                    "inputs": {
+                                                        "name": "Value",
+                                                        "value": "@{trim(string(body('Get_indicator')?['name']))}"
+                                                    },
+                                                    "runAfter": {}
+                                                },
+                                                "Set_CtixId": {
+                                                    "type": "SetVariable",
+                                                    "inputs": {
+                                                        "name": "CtixId",
+                                                        "value": "@{trim(string(triggerBody()?['value']))}"
+                                                    },
+                                                    "runAfter": {
+                                                        "Set_Value_from_ctix": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {}
+                                            },
+                                            "runAfter": {
+                                                "Get_indicator": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "TimedOut"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {}
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_access_token": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                }
+                            },
+                            "runAfter": {
+                                "Initialize_Input": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Filter_failed_actions": {
+                            "type": "Query",
+                            "inputs": {
+                                "from": "@result('Process')",
+                                "where": "@equals(item()?['status'], 'Failed')"
+                            },
+                            "runAfter": {
+                                "Process": [
+                                    "Failed",
+                                    "TimedOut"
+                                ]
+                            }
+                        },
+                        "Respond_failure": {
+                            "type": "Response",
+                            "kind": "Http",
+                            "inputs": {
+                                "statusCode": 500,
+                                "headers": {
+                                    "Content-Type": "application/json"
+                                },
+                                "body": {
+                                    "status": "failed",
+                                    "message": "@{outputs('Compose_error_detail')}",
+                                    "runId": "@{workflow()?['run']?['name']}"
+                                }
+                            },
+                            "runAfter": {
+                                "Compose_error_detail": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Compose_error_detail": {
+                            "type": "Compose",
+                            "inputs": "@{concat(coalesce(first(body('Filter_failed_actions'))?['name'], 'Process'), ': ', if(not(empty(string(coalesce(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['message'], '')))), string(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['message']), if(not(empty(string(coalesce(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['detail'], '')))), string(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['detail']), if(not(empty(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')))), take(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), 300), coalesce(first(body('Filter_failed_actions'))?['error']?['message'], 'the step failed')))), if(empty(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['statusCode'], ''))), '', concat(' (HTTP ', string(first(body('Filter_failed_actions'))?['outputs']?['statusCode']), ')')))}",
+                            "runAfter": {
+                                "Filter_failed_actions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Terminate_failed": {
+                            "type": "Terminate",
+                            "inputs": {
+                                "runStatus": "Failed",
+                                "runError": {
+                                    "code": "PlaybookFailed",
+                                    "message": "@{outputs('Compose_error_detail')}"
+                                }
+                            },
+                            "runAfter": {
+                                "Respond_failure": [
+                                    "Succeeded",
+                                    "Failed",
+                                    "Skipped"
+                                ],
+                                "Compose_error_detail": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Initialize_WatchlistId": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "WatchlistId",
+                                        "type": "string",
+                                        "value": ""
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_Page": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Initialize_IsActive": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "IsActive",
+                                        "type": "boolean",
+                                        "value": false
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_WatchlistId": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Initialize_FeedPage": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "FeedPage",
+                                        "type": "integer",
+                                        "value": 1
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_IsActive": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Initialize_Input": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "Value",
+                                        "type": "string",
+                                        "value": "@{trim(string(triggerBody()?['value']))}"
+                                    },
+                                    {
+                                        "name": "CtixId",
+                                        "type": "string",
+                                        "value": ""
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_FeedPage": [
+                                    "Succeeded"
+                                ]
+                            }
+                        }
+                    },
+                    "outputs": {}
+                },
+                "parameters": {
+                    "$connections": {
+                        "value": {
+                            "keyvault": {
+                                "connectionId": "[resourceId('Microsoft.Web/connections', variables('KeyvaultConnectionName'))]",
+                                "connectionName": "[variables('KeyvaultConnectionName')]",
+                                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/Keyvault')]",
+                                "connectionProperties": {}
+                            }
+                        }
+                    },
+                    "BaseUrl": {
+                        "value": "[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
+                    },
+                    "IngestionUrl": {
+                        "value": "[reference(resourceId('Microsoft.Resources/deployments', variables('ResultsTableDeploymentName')), '2025-04-01').outputs.ingestionUrl.value]"
+                    }
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Authorization/roleAssignments",
+            "apiVersion": "2022-04-01",
+            "name": "[guid(variables('DcrId'), parameters('PlaybookName'), variables('MonitoringMetricsPublisher'))]",
+            "scope": "[variables('DcrId')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
+                "[resourceId('Microsoft.Resources/deployments', variables('ResultsTableDeploymentName'))]"
+            ],
+            "properties": {
+                "roleDefinitionId": "[variables('MonitoringMetricsPublisher')]",
+                "principalId": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal"
+            }
+        }
+    ]
+}

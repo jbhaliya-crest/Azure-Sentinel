@@ -1,0 +1,794 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "metadata": {
+        "title": "Cyware Intel Exchange - Create Bulk IOCs from Microsoft Sentinel",
+        "description": "This playbook runs on a schedule (every hour by default; the interval is configurable). It queries the ThreatIntelIndicators table for active indicators added or updated since the previous run by any source other than Cyware Intel Exchange, and pushes their values to Cyware Intel Exchange (CTIX) in batches of 1000 with the Bulk Lookup and Create API. CTIX creates only the valid IOCs that do not already exist, so no duplicates are created.",
+        "prerequisites": [
+            "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi).",
+            "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
+            "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+            "4. Deploy this playbook into the same resource group and subscription as the Microsoft Sentinel workspace and enter the workspace name. The account that deploys the playbook needs Owner or User Access Administrator on the resource group, because the deployment assigns the Log Analytics Reader role to the playbook's managed identity."
+        ],
+        "postDeployment": [
+            "**a. Authorize the Key Vault connection**",
+            "",
+            "1. Go to your logic app → API connections → select the Key Vault connection resource (Keyvault-{playbook name}).",
+            "2. Go to General → Edit API connection.",
+            "3. Click Authorize and sign in with an account that has Get and List permissions on secrets in the Key Vault (Key Vault Secrets User on an RBAC vault).",
+            "4. Click Save.",
+            "",
+            "The playbook reads the Key Vault as this account. Redeploying the playbook resets the connection: authorize it again after every redeployment. Until then, runs fail on the Get_CTIX_Access_ID step with Unauthorized.",
+            "",
+            "**b. Grant workspace access**",
+            "",
+            "The deployment gives the playbook's managed identity the Log Analytics Reader role on the Microsoft Sentinel workspace, so it can query the ThreatIntelIndicators table. A new role assignment can take a few minutes to apply. If the deploying account could not create it, assign the role manually (workspace → Access control (IAM) → Add role assignment → Log Analytics Reader → Managed identity → this playbook)."
+        ],
+        "prerequisitesDeployTemplateFile": "",
+        "lastUpdateTime": "2026-11-17",
+        "entities": [],
+        "tags": [
+            "Cyware",
+            "CTIX",
+            "Threat Intelligence"
+        ],
+        "support": {
+            "tier": "Partner",
+            "name": "Cyware",
+            "link": "https://cyware.com/contact-us"
+        },
+        "author": {
+            "name": "Cyware"
+        },
+        "releaseNotes": [
+            {
+                "version": "1.0.0",
+                "title": "Cyware Intel Exchange - Create Bulk IOCs from Microsoft Sentinel",
+                "notes": [
+                    "Initial version"
+                ]
+            }
+        ]
+    },
+    "parameters": {
+        "PlaybookName": {
+            "defaultValue": "CywareIntelExchange-CreateBulkIOCs",
+            "type": "string",
+            "metadata": {
+                "description": "Name of the playbook (Logic App)."
+            }
+        },
+        "CTIXBaseURL": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
+            }
+        },
+        "KeyVaultName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+            }
+        },
+        "TenantId": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Microsoft Entra ID Tenant ID where the Key Vault is located. Found in Azure Portal → Microsoft Entra ID → Overview"
+            }
+        },
+        "WorkspaceName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Microsoft Sentinel (Log Analytics) workspace, in the same resource group and subscription as the playbook."
+            }
+        },
+        "IntervalHours": {
+            "type": "int",
+            "defaultValue": 1,
+            "minValue": 1,
+            "maxValue": 168,
+            "metadata": {
+                "description": "How often the playbook runs, in hours (whole number, 1-168). Default: 1 (every hour). Each run sends the indicators added or updated since the previous run."
+            }
+        },
+        "CTIXSourceName": {
+            "type": "string",
+            "defaultValue": "Microsoft Sentinel",
+            "minLength": 1,
+            "metadata": {
+                "description": "CTIX source name for the created indicators (CTIX adds the suffix (OpenAPI) to it)."
+            }
+        },
+        "CTIXCollectionName": {
+            "type": "string",
+            "defaultValue": "Microsoft Sentinel Collection",
+            "minLength": 1,
+            "metadata": {
+                "description": "CTIX collection name for the created indicators (CTIX adds the suffix (OpenAPI) to it)."
+            }
+        },
+        "CTIXDescription": {
+            "type": "string",
+            "defaultValue": "Indicator collected from the Microsoft Sentinel ThreatIntelIndicators table.",
+            "metadata": {
+                "description": "Description added to the created indicators."
+            }
+        },
+        "CTIXTLP": {
+            "type": "string",
+            "defaultValue": "AMBER",
+            "allowedValues": [
+                "CLEAR",
+                "GREEN",
+                "AMBER",
+                "AMBER+STRICT",
+                "RED"
+            ],
+            "metadata": {
+                "description": "TLP of the created indicators. Allowed values: CLEAR, GREEN, AMBER, AMBER+STRICT, RED."
+            }
+        },
+        "CTIXConfidence": {
+            "type": "int",
+            "defaultValue": 100,
+            "minValue": 0,
+            "maxValue": 100,
+            "metadata": {
+                "description": "Confidence score (0-100) of the created indicators."
+            }
+        },
+        "CTIXTags": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Comma-separated tags for the created indicators. The tag created_from_sentinel is always added."
+            }
+        }
+    },
+    "variables": {
+        "KeyVaultConnectionName": "[concat('Keyvault-', parameters('PlaybookName'))]",
+        "LogAnalyticsApi": "[concat('https://api.loganalytics.', if(equals(environment().name, 'AzureUSGovernment'), 'us', 'io'))]",
+        "WorkspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('WorkspaceName'))]",
+        "LogAnalyticsReader": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '73c42c96-874c-492b-b04d-ab87d138a893')]"
+    },
+    "resources": [
+        {
+            "type": "Microsoft.Web/connections",
+            "apiVersion": "2016-06-01",
+            "name": "[variables('KeyVaultConnectionName')]",
+            "location": "[resourceGroup().location]",
+            "kind": "V1",
+            "properties": {
+                "displayName": "[variables('KeyVaultConnectionName')]",
+                "customParameterValues": {},
+                "parameterValues": {
+                    "token:TenantId": "[parameters('TenantId')]",
+                    "token:grantType": "code",
+                    "vaultName": "[parameters('KeyVaultName')]"
+                },
+                "api": {
+                    "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/keyvault')]"
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Logic/workflows",
+            "apiVersion": "2017-07-01",
+            "name": "[parameters('PlaybookName')]",
+            "location": "[resourceGroup().location]",
+            "tags": {
+                "hidden-SentinelTemplateName": "CywareIntelExchangeCreateBulkIOCs",
+                "hidden-SentinelTemplateVersion": "1.0.0"
+            },
+            "identity": {
+                "type": "SystemAssigned"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/connections', variables('KeyVaultConnectionName'))]"
+            ],
+            "properties": {
+                "state": "Enabled",
+                "definition": {
+                    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+                    "contentVersion": "1.0.0.0",
+                    "parameters": {
+                        "$connections": {
+                            "defaultValue": {},
+                            "type": "Object"
+                        },
+                        "intervalHours": {
+                            "defaultValue": 1,
+                            "type": "Int"
+                        }
+                    },
+                    "triggers": {
+                        "Recurrence": {
+                            "type": "Recurrence",
+                            "recurrence": {
+                                "frequency": "Hour",
+                                "interval": "@parameters('intervalHours')",
+                                "timeZone": "UTC"
+                            },
+                            "runtimeConfiguration": {
+                                "concurrency": {
+                                    "runs": 1
+                                }
+                            }
+                        }
+                    },
+                    "actions": {
+                        "Initialize_Variables": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "CTIXBaseUrl",
+                                        "type": "string",
+                                        "value": "[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                                    },
+                                    {
+                                        "name": "WindowStart",
+                                        "type": "string",
+                                        "value": "@{formatDateTime(addHours(coalesce(trigger()?['scheduledTime'], trigger()?['startTime'], utcNow()), mul(-1, parameters('intervalHours'))), 'yyyy-MM-ddTHH:mm:ssZ')}"
+                                    },
+                                    {
+                                        "name": "WindowEnd",
+                                        "type": "string",
+                                        "value": "@{formatDateTime(coalesce(trigger()?['scheduledTime'], trigger()?['startTime'], utcNow()), 'yyyy-MM-ddTHH:mm:ssZ')}"
+                                    }
+                                ]
+                            },
+                            "runAfter": {}
+                        },
+                        "Initialize_Counters": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "CreatedCount",
+                                        "type": "integer",
+                                        "value": 0
+                                    },
+                                    {
+                                        "name": "ExistingCount",
+                                        "type": "integer",
+                                        "value": 0
+                                    },
+                                    {
+                                        "name": "InvalidCount",
+                                        "type": "integer",
+                                        "value": 0
+                                    },
+                                    {
+                                        "name": "FailedBatches",
+                                        "type": "integer",
+                                        "value": 0
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_Variables": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Initialize_Errors": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "Errors",
+                                        "type": "array",
+                                        "value": []
+                                    },
+                                    {
+                                        "name": "TaskIds",
+                                        "type": "array",
+                                        "value": []
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_Counters": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Query_ThreatIntelIndicators": {
+                            "type": "Http",
+                            "inputs": {
+                                "method": "POST",
+                                "uri": "[uri(variables('LogAnalyticsApi'), concat('/v1/workspaces/', reference(variables('WorkspaceId'), '2025-07-01').customerId, '/query'))]",
+                                "headers": {
+                                    "Content-Type": "application/json",
+                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                },
+                                "body": {
+                                    "query": "let window_start = datetime(@{variables('WindowStart')});\nlet window_end = datetime(@{variables('WindowEnd')});\nThreatIntelIndicators\n| where TimeGenerated >= window_start and TimeGenerated < window_end\n| where not(SourceSystem startswith 'CywareIntelExchange')\n| summarize arg_max(TimeGenerated, *) by Id\n| where coalesce(IsActive, true) and not(coalesce(IsDeleted, false)) and not(coalesce(Revoked, false))\n| extend Value = trim(@'\\s', replace_string(replace_string(ObservableValue, @'\\\\', @'\\'), @\"\\'\", \"'\"))\n| where isnotempty(Value) and strlen(Value) <= 1000\n| distinct Value\n| take 100000\n| summarize Values = make_list(Value)",
+                                    "timespan": "@{concat('PT', string(if(greater(add(parameters('intervalHours'), 2), 24), add(parameters('intervalHours'), 2), 24)), 'H')}"
+                                },
+                                "authentication": {
+                                    "type": "ManagedServiceIdentity",
+                                    "audience": "[variables('LogAnalyticsApi')]"
+                                },
+                                "retryPolicy": {
+                                    "type": "fixed",
+                                    "count": 2,
+                                    "interval": "PT30S"
+                                }
+                            },
+                            "runAfter": {
+                                "Initialize_Errors": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Condition_Query_Succeeded": {
+                            "type": "If",
+                            "expression": {
+                                "and": [
+                                    {
+                                        "equals": [
+                                            "@outputs('Query_ThreatIntelIndicators')?['statusCode']",
+                                            200
+                                        ]
+                                    }
+                                ]
+                            },
+                            "actions": {},
+                            "else": {
+                                "actions": {
+                                    "Terminate_Query_Failed": {
+                                        "type": "Terminate",
+                                        "inputs": {
+                                            "runStatus": "Failed",
+                                            "runError": {
+                                                "code": "@{outputs('Query_ThreatIntelIndicators')?['statusCode']}",
+                                                "message": "Querying the ThreatIntelIndicators table failed. Verify the workspace name and that the playbook managed identity has the Log Analytics Reader (or Microsoft Sentinel Reader) role on the workspace."
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "runAfter": {
+                                "Query_ThreatIntelIndicators": [
+                                    "Succeeded",
+                                    "Failed",
+                                    "TimedOut"
+                                ]
+                            }
+                        },
+                        "Compose_IOC_Values": {
+                            "type": "Compose",
+                            "inputs": "@json(string(coalesce(body('Query_ThreatIntelIndicators')?['tables']?[0]?['rows']?[0]?[0], '[]')))",
+                            "runAfter": {
+                                "Condition_Query_Succeeded": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Condition_No_New_IOCs": {
+                            "type": "If",
+                            "expression": {
+                                "and": [
+                                    {
+                                        "equals": [
+                                            "@length(outputs('Compose_IOC_Values'))",
+                                            0
+                                        ]
+                                    }
+                                ]
+                            },
+                            "actions": {
+                                "Terminate_No_New_IOCs": {
+                                    "type": "Terminate",
+                                    "inputs": {
+                                        "runStatus": "Succeeded"
+                                    }
+                                }
+                            },
+                            "else": {
+                                "actions": {}
+                            },
+                            "runAfter": {
+                                "Compose_IOC_Values": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Get_CTIX_Access_ID": {
+                            "type": "ApiConnection",
+                            "inputs": {
+                                "host": {
+                                    "connection": {
+                                        "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                    }
+                                },
+                                "method": "get",
+                                "path": "/secrets/@{encodeURIComponent('CTIX-Access-ID')}/value"
+                            },
+                            "runAfter": {
+                                "Condition_No_New_IOCs": [
+                                    "Succeeded"
+                                ]
+                            },
+                            "runtimeConfiguration": {
+                                "secureData": {
+                                    "properties": [
+                                        "inputs",
+                                        "outputs"
+                                    ]
+                                }
+                            }
+                        },
+                        "Get_CTIX_Secret_Key": {
+                            "type": "ApiConnection",
+                            "inputs": {
+                                "host": {
+                                    "connection": {
+                                        "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                    }
+                                },
+                                "method": "get",
+                                "path": "/secrets/@{encodeURIComponent('CTIX-Secret-Key')}/value"
+                            },
+                            "runAfter": {
+                                "Get_CTIX_Access_ID": [
+                                    "Succeeded"
+                                ]
+                            },
+                            "runtimeConfiguration": {
+                                "secureData": {
+                                    "properties": [
+                                        "inputs",
+                                        "outputs"
+                                    ]
+                                }
+                            }
+                        },
+                        "Terminate_Key_Vault_Secret_Not_Available": {
+                            "type": "Terminate",
+                            "inputs": {
+                                "runStatus": "Failed",
+                                "runError": {
+                                    "code": "KeyVaultSecretError",
+                                    "message": "[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                }
+                            },
+                            "runAfter": {
+                                "Get_CTIX_Secret_Key": [
+                                    "Failed",
+                                    "TimedOut",
+                                    "Skipped"
+                                ]
+                            }
+                        },
+                        "Get_CTIX_OAuth_Token": {
+                            "type": "Http",
+                            "inputs": {
+                                "method": "POST",
+                                "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
+                                "headers": {
+                                    "Content-Type": "application/x-www-form-urlencoded",
+                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                },
+                                "body": "grant_type=client_credentials&client_id=@{encodeUriComponent(body('Get_CTIX_Access_ID')?['value'])}&client_secret=@{encodeUriComponent(body('Get_CTIX_Secret_Key')?['value'])}",
+                                "retryPolicy": {
+                                    "type": "fixed",
+                                    "count": 2,
+                                    "interval": "PT10S"
+                                }
+                            },
+                            "runAfter": {
+                                "Get_CTIX_Secret_Key": [
+                                    "Succeeded"
+                                ]
+                            },
+                            "runtimeConfiguration": {
+                                "secureData": {
+                                    "properties": [
+                                        "inputs",
+                                        "outputs"
+                                    ]
+                                }
+                            }
+                        },
+                        "Condition_Token_Received": {
+                            "type": "If",
+                            "expression": {
+                                "and": [
+                                    {
+                                        "equals": [
+                                            "@outputs('Get_CTIX_OAuth_Token')?['statusCode']",
+                                            200
+                                        ]
+                                    }
+                                ]
+                            },
+                            "actions": {},
+                            "else": {
+                                "actions": {
+                                    "Terminate_Authentication_Failed": {
+                                        "type": "Terminate",
+                                        "inputs": {
+                                            "runStatus": "Failed",
+                                            "runError": {
+                                                "code": "@{outputs('Get_CTIX_OAuth_Token')?['statusCode']}",
+                                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "runAfter": {
+                                "Get_CTIX_OAuth_Token": [
+                                    "Succeeded",
+                                    "Failed",
+                                    "TimedOut"
+                                ]
+                            }
+                        },
+                        "Compose_Tags": {
+                            "type": "Compose",
+                            "inputs": "[if(empty(trim(parameters('CTIXTags'))), createArray('created_from_sentinel'), union(split(replace(parameters('CTIXTags'), ', ', ','), ','), createArray('created_from_sentinel')))]",
+                            "runAfter": {
+                                "Condition_Token_Received": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "For_Each_Batch": {
+                            "type": "Foreach",
+                            "foreach": "@chunk(outputs('Compose_IOC_Values'), 1000)",
+                            "actions": {
+                                "Bulk_Lookup_And_Create_In_CTIX": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "method": "POST",
+                                        "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/bulk-lookup-and-create/",
+                                        "queries": {
+                                            "create": "true"
+                                        },
+                                        "headers": {
+                                            "Content-Type": "application/json",
+                                            "Authorization": "Bearer @{body('Get_CTIX_OAuth_Token')?['access_token']}",
+                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                        },
+                                        "body": {
+                                            "ioc_values": "@items('For_Each_Batch')",
+                                            "metadata": {
+                                                "tlp": "[parameters('CTIXTLP')]",
+                                                "confidence": "[parameters('CTIXConfidence')]",
+                                                "tags": "@outputs('Compose_Tags')",
+                                                "description": "[parameters('CTIXDescription')]"
+                                            },
+                                            "source": {
+                                                "source_name": "[parameters('CTIXSourceName')]"
+                                            },
+                                            "collection": {
+                                                "collection_name": "[parameters('CTIXCollectionName')]"
+                                            }
+                                        },
+                                        "retryPolicy": {
+                                            "type": "exponential",
+                                            "count": 3,
+                                            "interval": "PT20S",
+                                            "minimumInterval": "PT20S",
+                                            "maximumInterval": "PT5M"
+                                        }
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Condition_Batch_Succeeded": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "greaterOrEquals": [
+                                                    "@outputs('Bulk_Lookup_And_Create_In_CTIX')?['statusCode']",
+                                                    200
+                                                ]
+                                            },
+                                            {
+                                                "less": [
+                                                    "@outputs('Bulk_Lookup_And_Create_In_CTIX')?['statusCode']",
+                                                    300
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Increment_Created": {
+                                            "type": "IncrementVariable",
+                                            "inputs": {
+                                                "name": "CreatedCount",
+                                                "value": "@int(coalesce(body('Bulk_Lookup_And_Create_In_CTIX')?['values_not_found']?['total_valid'], 0))"
+                                            }
+                                        },
+                                        "Increment_Existing": {
+                                            "type": "IncrementVariable",
+                                            "inputs": {
+                                                "name": "ExistingCount",
+                                                "value": "@int(coalesce(body('Bulk_Lookup_And_Create_In_CTIX')?['found_iocs']?['total'], 0))"
+                                            },
+                                            "runAfter": {
+                                                "Increment_Created": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "Increment_Invalid": {
+                                            "type": "IncrementVariable",
+                                            "inputs": {
+                                                "name": "InvalidCount",
+                                                "value": "@int(coalesce(body('Bulk_Lookup_And_Create_In_CTIX')?['values_not_found']?['total_invalid'], 0))"
+                                            },
+                                            "runAfter": {
+                                                "Increment_Existing": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "Append_Task_Id": {
+                                            "type": "AppendToArrayVariable",
+                                            "inputs": {
+                                                "name": "TaskIds",
+                                                "value": "@{coalesce(body('Bulk_Lookup_And_Create_In_CTIX')?['task_id'], '')}"
+                                            },
+                                            "runAfter": {
+                                                "Increment_Invalid": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {
+                                            "Increment_Failed_Batches": {
+                                                "type": "IncrementVariable",
+                                                "inputs": {
+                                                    "name": "FailedBatches",
+                                                    "value": 1
+                                                }
+                                            },
+                                            "Append_Error": {
+                                                "type": "AppendToArrayVariable",
+                                                "inputs": {
+                                                    "name": "Errors",
+                                                    "value": "@{concat('HTTP ', string(outputs('Bulk_Lookup_And_Create_In_CTIX')?['statusCode']), ': ', take(string(body('Bulk_Lookup_And_Create_In_CTIX')), 500))}"
+                                                },
+                                                "runAfter": {
+                                                    "Increment_Failed_Batches": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Bulk_Lookup_And_Create_In_CTIX": [
+                                            "Succeeded",
+                                            "Failed",
+                                            "TimedOut"
+                                        ]
+                                    }
+                                }
+                            },
+                            "runAfter": {
+                                "Compose_Tags": [
+                                    "Succeeded"
+                                ]
+                            },
+                            "runtimeConfiguration": {
+                                "concurrency": {
+                                    "repetitions": 1
+                                }
+                            }
+                        },
+                        "Compose_Run_Summary": {
+                            "type": "Compose",
+                            "inputs": {
+                                "windowStart": "@variables('WindowStart')",
+                                "windowEnd": "@variables('WindowEnd')",
+                                "iocsFound": "@length(outputs('Compose_IOC_Values'))",
+                                "batches": "@length(chunk(outputs('Compose_IOC_Values'), 1000))",
+                                "submittedForCreation": "@variables('CreatedCount')",
+                                "alreadyInCTIX": "@variables('ExistingCount')",
+                                "invalid": "@variables('InvalidCount')",
+                                "failedBatches": "@variables('FailedBatches')",
+                                "ctixTaskIds": "@variables('TaskIds')",
+                                "errors": "@variables('Errors')"
+                            },
+                            "runAfter": {
+                                "For_Each_Batch": [
+                                    "Succeeded",
+                                    "Failed"
+                                ]
+                            }
+                        },
+                        "Condition_Any_Batch_Failed": {
+                            "type": "If",
+                            "expression": {
+                                "or": [
+                                    {
+                                        "greater": [
+                                            "@variables('FailedBatches')",
+                                            0
+                                        ]
+                                    },
+                                    {
+                                        "equals": [
+                                            "@result('For_Each_Batch')?[0]?['status']",
+                                            "Failed"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "actions": {
+                                "Terminate_Batches_Failed": {
+                                    "type": "Terminate",
+                                    "inputs": {
+                                        "runStatus": "Failed",
+                                        "runError": {
+                                            "code": "BulkCreateFailed",
+                                            "message": "@{concat(string(variables('FailedBatches')), ' batch(es) could not be sent to Cyware Intel Exchange. ', join(variables('Errors'), ' | '))}"
+                                        }
+                                    }
+                                }
+                            },
+                            "else": {
+                                "actions": {}
+                            },
+                            "runAfter": {
+                                "Compose_Run_Summary": [
+                                    "Succeeded"
+                                ]
+                            }
+                        }
+                    },
+                    "outputs": {}
+                },
+                "parameters": {
+                    "$connections": {
+                        "value": {
+                            "keyvault": {
+                                "connectionId": "[resourceId('Microsoft.Web/connections', variables('KeyVaultConnectionName'))]",
+                                "connectionName": "[variables('KeyVaultConnectionName')]",
+                                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/keyvault')]",
+                                "connectionProperties": {}
+                            }
+                        }
+                    },
+                    "intervalHours": {
+                        "value": "[parameters('IntervalHours')]"
+                    }
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Authorization/roleAssignments",
+            "apiVersion": "2022-04-01",
+            "name": "[guid(variables('WorkspaceId'), parameters('PlaybookName'), variables('LogAnalyticsReader'))]",
+            "scope": "[variables('WorkspaceId')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]"
+            ],
+            "properties": {
+                "roleDefinitionId": "[variables('LogAnalyticsReader')]",
+                "principalId": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal"
+            }
+        }
+    ],
+    "outputs": {}
+}

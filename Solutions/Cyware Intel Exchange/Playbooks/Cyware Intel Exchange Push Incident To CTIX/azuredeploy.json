@@ -1,0 +1,1090 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "metadata": {
+        "title": "Cyware Intel Exchange - Push Microsoft Sentinel Incident to CTIX",
+        "description": "Runs on a Microsoft Sentinel incident, started manually with Run playbook. It sends the incident to Cyware Intel Exchange (CTIX) as one STIX 2.1 bundle: one CTIX incident for the Microsoft Sentinel incident, linked to the IOCs, MITRE ATT&CK techniques, hosts and malware of all its alerts. Indicators get a confidence from the incident severity (High 92, Medium 65, Low 30, Informational 10) and the TLP and tags set in the playbook parameters (default TLP:AMBER, tag microsoft-sentinel), plus the incident labels as tags; the CTIX incident gets the same parameter tags. The result is added to the incident as a comment.",
+        "prerequisites": [
+            "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
+            "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
+            "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+            "4. In CTIX, create a custom STIX source and collection for the incidents (Administration → Integration Management → STIX Source). Default names: source Microsoft Sentinel, collection Microsoft Sentinel Incidents. If they don't exist, CTIX stores the data under the source Import and the collection STIX2.",
+            "5. The CTIX Open API credential must belong to a CTIX user that is allowed to create intel (ingest STIX bundles).",
+            "6. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
+            "7. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Log Analytics Reader role on the workspace and the Microsoft Sentinel Responder role on the resource group."
+        ],
+        "postDeployment": [
+            "**a. Authorize the Key Vault connection**",
+            "",
+            "1. Go to your logic app → API connections → select the Key Vault connection resource (Keyvault-{playbook name}).",
+            "2. Go to General → Edit API connection.",
+            "3. Click Authorize and sign in with an account that has Get and List permissions on secrets in the Key Vault (Key Vault Secrets User on an RBAC vault).",
+            "4. Click Save.",
+            "",
+            "The playbook reads the Key Vault as this account. Redeploying the playbook resets the connection: authorize it again after every redeployment. Until then, runs fail on the Get_CTIX_Access_ID step with Unauthorized.",
+            "",
+            "**b. Run the playbook**",
+            "",
+            "In Microsoft Sentinel → Settings → Playbook permissions, allow the resource group of the playbook. Then open an incident → Actions → Run playbook."
+        ],
+        "prerequisitesDeployTemplateFile": "",
+        "lastUpdateTime": "2026-11-17",
+        "entities": [],
+        "tags": [
+            "Cyware",
+            "CTIX",
+            "Threat Intelligence",
+            "Incident"
+        ],
+        "support": {
+            "tier": "Partner",
+            "name": "Cyware",
+            "link": "https://cyware.com/contact-us"
+        },
+        "author": {
+            "name": "Cyware"
+        },
+        "releaseNotes": [
+            {
+                "version": "1.0.0",
+                "title": "Cyware Intel Exchange - Push Microsoft Sentinel Incident to CTIX",
+                "notes": [
+                    "Initial version"
+                ]
+            }
+        ]
+    },
+    "parameters": {
+        "PlaybookName": {
+            "type": "string",
+            "defaultValue": "CywareIntelExchange-PushIncidentToCTIX",
+            "metadata": {
+                "description": "Name of the playbook (Logic App)."
+            }
+        },
+        "CTIXBaseURL": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
+            }
+        },
+        "KeyVaultName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+            }
+        },
+        "TenantId": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Microsoft Entra ID Tenant ID where the Key Vault is located. Found in Azure Portal → Microsoft Entra ID → Overview"
+            }
+        },
+        "WorkspaceName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Microsoft Sentinel (Log Analytics) workspace, in this resource group. The playbook reads the incident from its SecurityIncident table."
+            }
+        },
+        "CTIXSourceName": {
+            "type": "string",
+            "defaultValue": "Microsoft Sentinel",
+            "metadata": {
+                "description": "Name of the CTIX custom STIX source the incidents are stored under. Create it in CTIX first; if it doesn't exist, CTIX stores the data under the source Import."
+            }
+        },
+        "CTIXCollectionName": {
+            "type": "string",
+            "defaultValue": "Microsoft Sentinel Incidents",
+            "metadata": {
+                "description": "Name of the collection of that CTIX source. If it doesn't exist, CTIX uses the collection STIX2."
+            }
+        },
+        "DefaultTLP": {
+            "type": "string",
+            "defaultValue": "AMBER",
+            "allowedValues": [
+                "CLEAR",
+                "WHITE",
+                "GREEN",
+                "AMBER",
+                "AMBER+STRICT",
+                "RED",
+                "NONE"
+            ],
+            "metadata": {
+                "description": "TLP of the indicators sent to CTIX. NONE sends them without a TLP marking. Allowed values: CLEAR, WHITE, GREEN, AMBER, AMBER+STRICT, RED, NONE."
+            }
+        },
+        "DefaultTags": {
+            "type": "string",
+            "defaultValue": "microsoft-sentinel",
+            "metadata": {
+                "description": "Comma-separated tag names added to the CTIX incident and every indicator sent to CTIX. The indicators also get the labels of the Microsoft Sentinel incident."
+            }
+        }
+    },
+    "variables": {
+        "LogAnalyticsApi": "[concat('https://api.loganalytics.', if(equals(environment().name, 'AzureUSGovernment'), 'us', 'io'))]",
+        "KeyvaultConnectionName": "[concat('Keyvault-', parameters('PlaybookName'))]",
+        "WorkspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('WorkspaceName'))]",
+        "LogAnalyticsReader": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '73c42c96-874c-492b-b04d-ab87d138a893')]",
+        "MicrosoftSentinelConnectionName": "[concat('MicrosoftSentinel-', parameters('PlaybookName'))]",
+        "SentinelResponder": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3e150937-b8fe-4cfb-8069-0eaf05ecd056')]"
+    },
+    "resources": [
+        {
+            "type": "Microsoft.Web/connections",
+            "apiVersion": "2016-06-01",
+            "name": "[variables('MicrosoftSentinelConnectionName')]",
+            "location": "[resourceGroup().location]",
+            "kind": "V1",
+            "properties": {
+                "displayName": "[variables('MicrosoftSentinelConnectionName')]",
+                "customParameterValues": {},
+                "parameterValueType": "Alternative",
+                "api": {
+                    "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/azuresentinel')]"
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Web/connections",
+            "apiVersion": "2016-06-01",
+            "name": "[variables('KeyvaultConnectionName')]",
+            "location": "[resourceGroup().location]",
+            "kind": "V1",
+            "properties": {
+                "displayName": "[variables('KeyvaultConnectionName')]",
+                "customParameterValues": {},
+                "parameterValues": {
+                    "token:TenantId": "[trim(parameters('TenantId'))]",
+                    "token:grantType": "code",
+                    "vaultName": "[trim(parameters('KeyVaultName'))]"
+                },
+                "api": {
+                    "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/Keyvault')]"
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Logic/workflows",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/connections', variables('KeyvaultConnectionName'))]",
+                "[resourceId('Microsoft.Web/connections', variables('MicrosoftSentinelConnectionName'))]"
+            ],
+            "apiVersion": "2019-05-01",
+            "name": "[parameters('PlaybookName')]",
+            "location": "[resourceGroup().location]",
+            "tags": {
+                "hidden-SentinelTemplateName": "CywareIntelExchangePushIncidentToCTIX",
+                "hidden-SentinelTemplateVersion": "1.0.0"
+            },
+            "identity": {
+                "type": "SystemAssigned"
+            },
+            "properties": {
+                "state": "Enabled",
+                "definition": {
+                    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+                    "contentVersion": "1.0.0.0",
+                    "parameters": {
+                        "$connections": {
+                            "type": "Object",
+                            "defaultValue": {}
+                        },
+                        "BaseUrl": {
+                            "type": "String",
+                            "defaultValue": ""
+                        },
+                        "WorkspaceCustomerId": {
+                            "type": "String",
+                            "defaultValue": ""
+                        },
+                        "SourceName": {
+                            "type": "String",
+                            "defaultValue": ""
+                        },
+                        "CollectionName": {
+                            "type": "String",
+                            "defaultValue": ""
+                        },
+                        "DefaultTLP": {
+                            "type": "String",
+                            "defaultValue": "AMBER"
+                        },
+                        "DefaultTags": {
+                            "type": "String",
+                            "defaultValue": ""
+                        }
+                    },
+                    "triggers": {
+                        "Microsoft_Sentinel_incident": {
+                            "type": "ApiConnectionWebhook",
+                            "inputs": {
+                                "host": {
+                                    "connection": {
+                                        "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                                    }
+                                },
+                                "body": {
+                                    "callback_url": "@{listCallbackUrl()}"
+                                },
+                                "path": "/incident-creation"
+                            }
+                        }
+                    },
+                    "actions": {
+                        "Initialize_IngestionState": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "IngestionState",
+                                        "type": "string",
+                                        "value": ""
+                                    }
+                                ]
+                            },
+                            "runAfter": {}
+                        },
+                        "Initialize_IngestionMessage": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "IngestionMessage",
+                                        "type": "string",
+                                        "value": ""
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_IngestionState": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Initialize_AttackPatterns": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "AttackPatterns",
+                                        "type": "array",
+                                        "value": []
+                                    }
+                                ]
+                            },
+                            "runAfter": {
+                                "Initialize_IngestionMessage": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Process": {
+                            "type": "Scope",
+                            "actions": {
+                                "Get_CTIX_Access_ID": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Access-ID')}/value"
+                                    },
+                                    "runAfter": {},
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Get_CTIX_Secret_Key": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Secret-Key')}/value"
+                                    },
+                                    "runAfter": {},
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Get_CTIX_access_token": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "method": "POST",
+                                        "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                                        "headers": {
+                                            "Content-Type": "application/x-www-form-urlencoded",
+                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                        },
+                                        "body": "grant_type=client_credentials&client_id=@{encodeUriComponent(body('Get_CTIX_Access_ID')?['value'])}&client_secret=@{encodeUriComponent(body('Get_CTIX_Secret_Key')?['value'])}"
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Access_ID": [
+                                            "Succeeded"
+                                        ],
+                                        "Get_CTIX_Secret_Key": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "If_incident_id_invalid": {
+                                    "type": "If",
+                                    "expression": {
+                                        "or": [
+                                            {
+                                                "not": {
+                                                    "equals": [
+                                                        "@length(string(coalesce(triggerBody()?['object']?['name'], '')))",
+                                                        36
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "not": {
+                                                    "equals": [
+                                                        "@length(split(string(coalesce(triggerBody()?['object']?['name'], '')), '-'))",
+                                                        5
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "contains": [
+                                                    "@string(coalesce(triggerBody()?['object']?['name'], ''))",
+                                                    "'"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Condition_Comment_InvalidIncident": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "less": [
+                                                            "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['commentsCount'], 0)",
+                                                            100
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Comment_InvalidIncident_Action": {
+                                                    "type": "ApiConnection",
+                                                    "inputs": {
+                                                        "host": {
+                                                            "connection": {
+                                                                "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                                                            }
+                                                        },
+                                                        "method": "post",
+                                                        "path": "/Incidents/Comment",
+                                                        "body": {
+                                                            "incidentArmId": "@triggerBody()?['object']?['id']",
+                                                            "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Push incident</b><br>The incident ID from the trigger is not valid.</p>"
+                                                        }
+                                                    },
+                                                    "runAfter": {}
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {}
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "Terminate_InvalidIncident": {
+                                            "type": "Terminate",
+                                            "inputs": {
+                                                "runStatus": "Failed",
+                                                "runError": {
+                                                    "code": "InvalidIncident",
+                                                    "message": "The incident ID from the trigger is not valid."
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Condition_Comment_InvalidIncident": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "Skipped",
+                                                    "TimedOut"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {}
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_access_token": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Query_incident": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "method": "POST",
+                                        "uri": "[uri(variables('LogAnalyticsApi'), concat('/v1/workspaces/', reference(variables('WorkspaceId'), '2025-07-01').customerId, '/query'))]",
+                                        "headers": {
+                                            "Content-Type": "application/json",
+                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                        },
+                                        "body": {
+                                            "query": "// Builds the STIX 2.1 objects for one Microsoft Sentinel incident and all its alerts (used by the CywareIntelExchange-PushIncidentToCTIX playbook).\n// @{string(coalesce(triggerBody()?['object']?['name'], ''))} is replaced with the incident's ID (IncidentName, a GUID). No \"at\" sign anywhere: Logic Apps would read it as an expression.\nlet IncidentGuid = '@{string(coalesce(triggerBody()?['object']?['name'], ''))}';\n// Stable STIX IDs: the same value always gets the same ID, so pushing an incident again updates the same objects.\nlet StixUuid = (s: string) {\n    let h = hash_sha256(s);\n    strcat(substring(h, 0, 8), '-', substring(h, 8, 4), '-5', substring(h, 13, 3), '-a', substring(h, 17, 3), '-', substring(h, 20, 12))\n};\n// Millisecond precision: CTIX rejects the bundle (\"No IOCs found\") with 7-digit fractions. Inside a dynamic value Kusto turns\n// date-like strings back into datetimes (written with 7 digits), so each timestamp gets a 'ts:' prefix that the playbook removes.\nlet StixTime = (t: datetime) { strcat('ts:', format_datetime(t, 'yyyy-MM-dd'), 'T', format_datetime(t, 'HH:mm:ss'), '.', substring(tostring(1000 + datetime_part('millisecond', t)), 1, 3), 'Z') };\n// Escape \\ and ' inside STIX pattern string literals.\nlet PatternLiteral = (v: string) { replace_string(replace_string(v, '\\\\', '\\\\\\\\'), \"'\", \"\\\\'\") };\n// Indicator TLP and tags, from the playbook parameters DefaultTLP and DefaultTags.\nlet Tlp = tolower(trim(' ', '@{replace(replace(parameters('DefaultTLP'), '\\', '\\\\'), '''', '\\''')}'));\n// Standard STIX 2.1 TLP marking definitions: CLEAR uses the WHITE one, AMBER+STRICT the AMBER one. NONE or another value: no marking.\nlet TlpKey = case(Tlp in ('clear', 'white'), 'white', Tlp == 'green', 'green', Tlp in ('amber', 'amber+strict'), 'amber', Tlp == 'red', 'red', '');\nlet TlpId = case(TlpKey == 'white', 'marking-definition--613f2e26-407d-48c7-9eca-b8e91df99dc9', TlpKey == 'green', 'marking-definition--34098fce-860f-48ae-8e50-ebd3cc5e41da',\n    TlpKey == 'amber', 'marking-definition--f88d31f6-486f-44da-b317-01333bde0b82', TlpKey == 'red', 'marking-definition--5e57c739-391a-4eb3-b6be-7d15ca92d5ed', '');\nlet DefaultTags = print Tag = split('@{replace(replace(parameters('DefaultTags'), '\\', '\\\\'), '''', '\\''')}', ',')\n    | mv-expand Tag to typeof(string)\n    | project Tag = trim(' ', Tag);\nlet NonPublicV4 = dynamic(['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16', '224.0.0.0/3']);\nlet NonPublicV6 = dynamic(['::1/128', '::/128', 'fc00::/7', 'fe80::/10', 'ff00::/8']);\nlet Incident = SecurityIncident\n    | where IncidentName =~ IncidentGuid\n    | summarize arg_max(TimeGenerated, *) by IncidentName\n    | extend StixId = strcat('incident--', tolower(IncidentName)),\n        Created = StixTime(coalesce(FirstActivityTime, CreatedTime, TimeGenerated)), Modified = StixTime(coalesce(LastModifiedTime, TimeGenerated));\nlet IncidentStixId = toscalar(Incident | project StixId);\nlet IncidentCreated = toscalar(Incident | project Created);\nlet IncidentModified = toscalar(Incident | project Modified);\n// Indicator confidence from the incident severity (same scale as the alert push and the CTIX CrowdStrike integration).\nlet IndicatorConfidence = toscalar(Incident | project case(Severity =~ 'Critical', 100, Severity =~ 'High', 92,\n    Severity =~ 'Medium', 65, Severity =~ 'Low', 30, 10));\n// Tags of the CTIX incident: DefaultTags. Tags of the indicators: DefaultTags and the labels of the incident.\nlet IncidentTags = toscalar(DefaultTags | where isnotempty(Tag) | summarize make_set(Tag));\nlet IndicatorTags = toscalar(union DefaultTags, (Incident | mv-expand L = Labels | project Tag = trim(' ', tostring(L.labelName)))\n    | where isnotempty(Tag) | summarize make_set(Tag));\nlet AlertIdList = toscalar(Incident | project todynamic(AlertIds));\nlet Alerts = SecurityAlert\n    | where SystemAlertId in (AlertIdList)\n    | summarize arg_max(TimeGenerated, *) by SystemAlertId;\nlet Entities = Alerts\n    | mv-expand E = parse_json(Entities)\n    | extend T = tolower(tostring(E.Type));\nlet AllIocs = Entities\n    | extend Algo = toupper(replace_string(tostring(E.Algorithm), '-', ''))\n    | extend HashKey = case(Algo == 'SHA256', 'SHA-256', Algo == 'SHA1', 'SHA-1', Algo == 'MD5', 'MD5', '')\n    | extend Value = trim(' ', case(T == 'ip', tostring(E.Address), T == 'dns', tostring(E.DomainName), T == 'url', tostring(E.Url),\n        T == 'filehash' and isnotempty(HashKey), tolower(tostring(E.Value)), ''))\n    | extend Kind = case(T == 'ip' and Value contains ':', 'ipv6-addr', T == 'ip', 'ipv4-addr', T == 'dns', 'domain-name', T == 'url', 'url', T == 'filehash', 'file', '')\n    | where isnotempty(Value) and isnotempty(Kind)\n    // Internal, loopback and other non-public addresses are not shared.\n    | where not(Kind == 'ipv4-addr' and (isnull(parse_ipv4(Value)) or ipv4_is_in_any_range(Value, NonPublicV4)))\n    | where not(Kind == 'ipv6-addr' and ipv6_is_in_any_range(Value, NonPublicV6))\n    | extend Pattern = iff(Kind == 'file', strcat(\"[file:hashes.'\", HashKey, \"' = '\", PatternLiteral(Value), \"']\"),\n        strcat('[', Kind, \":value = '\", PatternLiteral(Value), \"']\"))\n    | distinct Kind, Value, Pattern;\nlet Iocs = AllIocs\n    | extend Id = strcat('indicator--', StixUuid(strcat('indicator|', Kind, '|', Value)));\nlet Techniques = Alerts\n    | extend Ids = array_concat(todynamic(iff(isempty(Techniques), '[]', Techniques)), todynamic(iff(isempty(column_ifexists('SubTechniques', '')), '[]', column_ifexists('SubTechniques', ''))))\n    | mv-expand TechniqueId = Ids to typeof(string)\n    | where TechniqueId matches regex '^T[0-9]{4}([.][0-9]{3})?$'\n    | distinct TechniqueId\n    | extend Id = strcat('attack-pattern--', StixUuid(strcat('attack-pattern|', TechniqueId)));\nlet Hosts = Entities\n    | where T == 'host'\n    | extend Name = trim(' ', coalesce(tostring(E.HostName), tostring(E.NetBiosName)))\n    | where isnotempty(Name)\n    | distinct Name\n    | extend Id = strcat('identity--', StixUuid(strcat('identity|', tolower(Name))));\nlet HostNames = toscalar(Hosts | summarize strcat_array(make_list(Name), ', '));\nlet Malware = Entities\n    | where T == 'malware'\n    | extend Name = trim(' ', tostring(E.Name))\n    | where isnotempty(Name)\n    | distinct Name\n    | extend Id = strcat('malware--', StixUuid(strcat('malware|', tolower(Name))));\nlet AlertNames = toscalar(Alerts | order by TimeGenerated asc | summarize Names = make_list(AlertName, 20), Total = count()\n    | project strcat(strcat_array(Names, '; '), iff(Total > 20, strcat('; and ', tostring(Total - 20), ' more'), '')));\nlet TacticNames = toscalar(Alerts | mv-expand Tactic = split(Tactics, ',') to typeof(string) | extend Tactic = trim(' ', Tactic)\n    | where isnotempty(Tactic) | summarize strcat_array(make_set(Tactic), ', '));\nlet CtixIncidentName = toscalar(Incident | project strcat(Title, ' (Incident ', tostring(IncidentNumber), ', ', substring(IncidentName, 0, 8), ')'));\n// Attack patterns are named by the playbook after CTIX's existing technique, so they are returned separately.\nlet AttackPatternObjects = Techniques | project Obj = bag_pack('type', 'attack-pattern', 'spec_version', '2.1', 'id', Id, 'created', IncidentModified,\n    'modified', IncidentModified, 'name', TechniqueId, 'external_references', pack_array(bag_pack('source_name', 'mitre-attack', 'external_id', TechniqueId)));\nlet Relationship = (src: string, rtype: string, tgt: string) {\n    bag_pack('type', 'relationship', 'spec_version', '2.1', 'id', strcat('relationship--', StixUuid(strcat(src, '|', rtype, '|', tgt))),\n        'created', IncidentModified, 'modified', IncidentModified, 'relationship_type', rtype, 'source_ref', src, 'target_ref', tgt)\n};\nlet Objects = union\n    (Incident\n        | extend Desc = strcat(Description, iff(isempty(Description), '', '\\n\\n'),\n            'Severity: ', Severity, '\\nAlerts (', tostring(toscalar(Alerts | count)), '): ', AlertNames,\n            iff(isempty(TacticNames), '', strcat('\\nTactics: ', TacticNames)), iff(isempty(HostNames), '', strcat('\\nHosts: ', HostNames)),\n            '\\nMicrosoft Sentinel incident: ', tostring(IncidentNumber), ' (ID ', IncidentName, ')')\n        | project Obj = bag_pack('type', 'incident', 'spec_version', '2.1', 'id', StixId, 'created', Created, 'modified', Modified,\n            'name', CtixIncidentName, 'description', Desc, 'labels', IncidentTags,\n            'external_references', pack_array(iff(isempty(IncidentUrl),\n                bag_pack('source_name', 'Microsoft Sentinel', 'external_id', IncidentName),\n                bag_pack('source_name', 'Microsoft Sentinel', 'external_id', IncidentName, 'url', IncidentUrl))))\n        | extend Obj = iff(array_length(IncidentTags) == 0, bag_remove_keys(Obj, dynamic(['labels'])), Obj)),\n    (Iocs | project Obj = bag_pack('type', 'indicator', 'spec_version', '2.1', 'id', Id, 'created', IncidentModified, 'modified', IncidentModified,\n        'valid_from', IncidentCreated, 'name', Value, 'indicator_types', dynamic(['malicious-activity']), 'pattern', Pattern,\n        'pattern_type', 'stix', 'pattern_version', '2.1', 'labels', IndicatorTags,\n        'confidence', IndicatorConfidence, 'object_marking_refs', pack_array(TlpId))\n        // No labels without tags, no marking with TLP NONE.\n        | extend Obj = iff(array_length(IndicatorTags) == 0, bag_remove_keys(Obj, dynamic(['labels'])), Obj)\n        | extend Obj = iff(isempty(TlpId), bag_remove_keys(Obj, dynamic(['object_marking_refs'])), Obj)),\n    (print Obj = bag_pack('type', 'marking-definition', 'spec_version', '2.1', 'id', TlpId, 'created', StixTime(datetime(2017-01-20)),\n        'definition_type', 'tlp', 'name', strcat('TLP:', toupper(TlpKey)), 'definition', bag_pack('tlp', TlpKey))\n        | where isnotempty(TlpId)),\n    (Hosts | project Obj = bag_pack('type', 'identity', 'spec_version', '2.1', 'id', Id, 'created', IncidentModified, 'modified', IncidentModified,\n        'name', Name, 'identity_class', 'system')),\n    (Malware | project Obj = bag_pack('type', 'malware', 'spec_version', '2.1', 'id', Id, 'created', IncidentModified, 'modified', IncidentModified,\n        'name', Name, 'is_family', false)),\n    (Iocs | project Obj = Relationship(IncidentStixId, 'related-to', Id)),\n    (Techniques | project Obj = Relationship(IncidentStixId, 'related-to', Id)),\n    (Hosts | project Obj = Relationship(IncidentStixId, 'related-to', Id)),\n    (Malware | project MalwareId = Id | extend K = 1 | join kind=inner (Techniques | project TechniqueRef = Id | extend K = 1) on K\n        | project Obj = Relationship(MalwareId, 'uses', TechniqueRef)),\n    (Malware | project Obj = Relationship(IncidentStixId, 'related-to', Id)),\n    (Iocs | project IocId = Id | extend K = 1 | join kind=inner (Malware | project MalwareId = Id | extend K = 1) on K\n        | project Obj = Relationship(IocId, 'indicates', MalwareId));\nprint Found = toscalar(Incident | count) > 0,\n    IncidentTitle = toscalar(Incident | project Title),\n    Indicators = toscalar(Iocs | count),\n    AttackPatterns = toscalar(Techniques | count),\n    Malware = toscalar(Malware | count),\n    Objects = toscalar(Objects | summarize make_list(Obj)),\n    AttackPatternObjects = toscalar(AttackPatternObjects | summarize make_list(Obj)),\n    HostCount = toscalar(Hosts | count),\n    IocTotal = toscalar(AllIocs | count),\n    AlertCount = toscalar(Alerts | count),\n    CtixIncidentName = CtixIncidentName"
+                                        },
+                                        "authentication": {
+                                            "type": "ManagedServiceIdentity",
+                                            "audience": "[variables('LogAnalyticsApi')]"
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "If_incident_id_invalid": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "If_incident_not_found": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "not": {
+                                                    "equals": [
+                                                        "@body('Query_incident')?['tables']?[0]?['rows']?[0]?[0]",
+                                                        true
+                                                    ]
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Condition_Comment_IncidentNotFound": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "less": [
+                                                            "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['commentsCount'], 0)",
+                                                            100
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Comment_IncidentNotFound_Action": {
+                                                    "type": "ApiConnection",
+                                                    "inputs": {
+                                                        "host": {
+                                                            "connection": {
+                                                                "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                                                            }
+                                                        },
+                                                        "method": "post",
+                                                        "path": "/Incidents/Comment",
+                                                        "body": {
+                                                            "incidentArmId": "@triggerBody()?['object']?['id']",
+                                                            "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Push incident</b><br>The incident is not in the SecurityIncident table of the workspace yet. Try again in a few minutes.</p>"
+                                                        }
+                                                    },
+                                                    "runAfter": {}
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {}
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "Terminate_IncidentNotFound": {
+                                            "type": "Terminate",
+                                            "inputs": {
+                                                "runStatus": "Failed",
+                                                "runError": {
+                                                    "code": "IncidentNotFound",
+                                                    "message": "The incident is not in the SecurityIncident table of the workspace yet. Try again in a few minutes."
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Condition_Comment_IncidentNotFound": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "Skipped",
+                                                    "TimedOut"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {}
+                                    },
+                                    "runAfter": {
+                                        "Query_incident": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "If_nothing_to_share": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "equals": [
+                                                    "@add(add(add(int(coalesce(body('Query_incident')?['tables']?[0]?['rows']?[0]?[2], 0)), int(coalesce(body('Query_incident')?['tables']?[0]?['rows']?[0]?[3], 0))), int(coalesce(body('Query_incident')?['tables']?[0]?['rows']?[0]?[4], 0))), int(coalesce(body('Query_incident')?['tables']?[0]?['rows']?[0]?[7], 0)))",
+                                                    0
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Condition_Comment_NothingToShare": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "less": [
+                                                            "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['commentsCount'], 0)",
+                                                            100
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Comment_NothingToShare_Action": {
+                                                    "type": "ApiConnection",
+                                                    "inputs": {
+                                                        "host": {
+                                                            "connection": {
+                                                                "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                                                            }
+                                                        },
+                                                        "method": "post",
+                                                        "path": "/Incidents/Comment",
+                                                        "body": {
+                                                            "incidentArmId": "@triggerBody()?['object']?['id']",
+                                                            "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Push incident</b><br>Not pushed: nothing to share. The @{body('Query_incident')?['tables']?[0]?['rows']?[0]?[9]} alert(s) of this incident have no public IOCs, MITRE ATT&amp;CK techniques, hosts or malware.</p>"
+                                                        }
+                                                    },
+                                                    "runAfter": {}
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {}
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "Terminate_NothingToShare": {
+                                            "type": "Terminate",
+                                            "inputs": {
+                                                "runStatus": "Succeeded"
+                                            },
+                                            "runAfter": {
+                                                "Condition_Comment_NothingToShare": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "Skipped",
+                                                    "TimedOut"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {}
+                                    },
+                                    "runAfter": {
+                                        "If_incident_not_found": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "For_each_attack_pattern": {
+                                    "type": "Foreach",
+                                    "foreach": "@json(replace(string(coalesce(body('Query_incident')?['tables']?[0]?['rows']?[0]?[6], json('[]'))), '\"ts:', '\"'))",
+                                    "actions": {
+                                        "Find_CTIX_attack_pattern": {
+                                            "type": "Http",
+                                            "inputs": {
+                                                "method": "POST",
+                                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/list/",
+                                                "headers": {
+                                                    "Content-Type": "application/json",
+                                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
+                                                    "Authorization": "Bearer @{body('Get_CTIX_access_token')?['access_token']}"
+                                                },
+                                                "queries": {
+                                                    "page": "1",
+                                                    "page_size": "1"
+                                                },
+                                                "body": {
+                                                    "query": "type IN ('attack-pattern') AND value = '@{items('For_each_attack_pattern')?['external_references']?[0]?['external_id']}'"
+                                                }
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "Append_attack_pattern": {
+                                            "type": "AppendToArrayVariable",
+                                            "inputs": {
+                                                "name": "AttackPatterns",
+                                                "value": "@setProperty(items('For_each_attack_pattern'), 'name', coalesce(first(coalesce(body('Find_CTIX_attack_pattern')?['results'], json('[]')))?['name'], items('For_each_attack_pattern')?['name']))"
+                                            },
+                                            "runAfter": {
+                                                "Find_CTIX_attack_pattern": [
+                                                    "Succeeded",
+                                                    "Failed"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "If_nothing_to_share": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "concurrency": {
+                                            "repetitions": 1
+                                        }
+                                    }
+                                },
+                                "Push_bundle_to_CTIX": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "method": "POST",
+                                        "uri": "@{parameters('BaseUrl')}/ingestion/ingestion-api/ingest_bundle/",
+                                        "headers": {
+                                            "Content-Type": "application/json",
+                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
+                                            "Authorization": "Bearer @{body('Get_CTIX_access_token')?['access_token']}"
+                                        },
+                                        "body": {
+                                            "bundle": {
+                                                "type": "bundle",
+                                                "id": "bundle--@{guid()}",
+                                                "objects": "@union(json(replace(string(body('Query_incident')?['tables']?[0]?['rows']?[0]?[5]), '\"ts:', '\"')), variables('AttackPatterns'))"
+                                            },
+                                            "source_name": "@parameters('SourceName')",
+                                            "collection_name": "@parameters('CollectionName')",
+                                            "source_type": "CUSTOM_STIX_SOURCES"
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Filter_CTIX_incident": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Until_ingestion_finished": {
+                                    "type": "Until",
+                                    "expression": "@or(contains(toUpper(string(variables('IngestionState'))), 'COMPLETE'), contains(toUpper(string(variables('IngestionState'))), 'FAIL'))",
+                                    "limit": {
+                                        "count": 12,
+                                        "timeout": "PT5M"
+                                    },
+                                    "actions": {
+                                        "Wait_for_ingestion": {
+                                            "type": "Wait",
+                                            "inputs": {
+                                                "interval": {
+                                                    "count": 10,
+                                                    "unit": "Second"
+                                                }
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "Get_ingestion_status": {
+                                            "type": "Http",
+                                            "inputs": {
+                                                "method": "GET",
+                                                "uri": "@{parameters('BaseUrl')}/openapi/ingestion-status/@{body('Push_bundle_to_CTIX')?['task_id']}/",
+                                                "headers": {
+                                                    "Content-Type": "application/json",
+                                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
+                                                    "Authorization": "Bearer @{body('Get_CTIX_access_token')?['access_token']}"
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Wait_for_ingestion": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "Set_IngestionState": {
+                                            "type": "SetVariable",
+                                            "inputs": {
+                                                "name": "IngestionState",
+                                                "value": "@{body('Get_ingestion_status')?['state']}"
+                                            },
+                                            "runAfter": {
+                                                "Get_ingestion_status": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "Set_IngestionMessage": {
+                                            "type": "SetVariable",
+                                            "inputs": {
+                                                "name": "IngestionMessage",
+                                                "value": "@{body('Get_ingestion_status')?['message']}"
+                                            },
+                                            "runAfter": {
+                                                "Set_IngestionState": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Push_bundle_to_CTIX": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "If_ingestion_failed": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "contains": [
+                                                    "@toUpper(string(variables('IngestionState')))",
+                                                    "FAIL"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Condition_Comment_IngestionFailed": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "less": [
+                                                            "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['commentsCount'], 0)",
+                                                            100
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Comment_IngestionFailed_Action": {
+                                                    "type": "ApiConnection",
+                                                    "inputs": {
+                                                        "host": {
+                                                            "connection": {
+                                                                "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                                                            }
+                                                        },
+                                                        "method": "post",
+                                                        "path": "/Incidents/Comment",
+                                                        "body": {
+                                                            "incidentArmId": "@triggerBody()?['object']?['id']",
+                                                            "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Push incident</b><br>CTIX accepted the incident but its ingestion failed: @{replace(replace(coalesce(variables('IngestionMessage'), variables('IngestionState')), '<', '&lt;'), '>', '&gt;')}</p>"
+                                                        }
+                                                    },
+                                                    "runAfter": {}
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {}
+                                            },
+                                            "runAfter": {}
+                                        },
+                                        "Terminate_IngestionFailed": {
+                                            "type": "Terminate",
+                                            "inputs": {
+                                                "runStatus": "Failed",
+                                                "runError": {
+                                                    "code": "IngestionFailed",
+                                                    "message": "CTIX accepted the incident but its ingestion failed: @{replace(replace(coalesce(variables('IngestionMessage'), variables('IngestionState')), '<', '&lt;'), '>', '&gt;')}"
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Condition_Comment_IngestionFailed": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "Skipped",
+                                                    "TimedOut"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {}
+                                    },
+                                    "runAfter": {
+                                        "Until_ingestion_finished": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Condition_Comment_Success": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "less": [
+                                                    "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['commentsCount'], 0)",
+                                                    100
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Comment_Success_Action": {
+                                            "type": "ApiConnection",
+                                            "inputs": {
+                                                "host": {
+                                                    "connection": {
+                                                        "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                                                    }
+                                                },
+                                                "method": "post",
+                                                "path": "/Incidents/Comment",
+                                                "body": {
+                                                    "incidentArmId": "@triggerBody()?['object']?['id']",
+                                                    "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Push incident</b><br>Incident @{if(greater(length(body('Filter_CTIX_incident')), 0), '<b>updated</b> in CTIX: ', 'sent to CTIX as ')}<b>@{replace(replace(string(body('Query_incident')?['tables']?[0]?['rows']?[0]?[10]), '<', '&lt;'), '>', '&gt;')}</b>@{if(greater(length(body('Filter_CTIX_incident')), 0), ' already existed in Cyware. From', ', from')} @{body('Query_incident')?['tables']?[0]?['rows']?[0]?[9]} alert(s): @{body('Query_incident')?['tables']?[0]?['rows']?[0]?[2]} indicator(s), @{body('Query_incident')?['tables']?[0]?['rows']?[0]?[3]} technique(s), @{body('Query_incident')?['tables']?[0]?['rows']?[0]?[7]} host(s), @{body('Query_incident')?['tables']?[0]?['rows']?[0]?[4]} malware. CTIX ingestion: @{coalesce(variables('IngestionState'), 'unknown')}.<br>To find it in CTIX, search Threat Data with CQL: type = \"incident\" AND value = \"@{replace(replace(string(body('Query_incident')?['tables']?[0]?['rows']?[0]?[10]), '<', '&lt;'), '>', '&gt;')}\"</p>"
+                                                }
+                                            },
+                                            "runAfter": {}
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {}
+                                    },
+                                    "runAfter": {
+                                        "If_ingestion_failed": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Find_CTIX_incident": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "method": "POST",
+                                        "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/list/",
+                                        "headers": {
+                                            "Content-Type": "application/json",
+                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
+                                            "Authorization": "Bearer @{body('Get_CTIX_access_token')?['access_token']}"
+                                        },
+                                        "queries": {
+                                            "page": "1",
+                                            "page_size": "10"
+                                        },
+                                        "body": {
+                                            "query": "type IN ('incident') AND value = '@{replace(string(body('Query_incident')?['tables']?[0]?['rows']?[0]?[10]), '''', '\\''')}'"
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "For_each_attack_pattern": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Filter_CTIX_incident": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@if(equals(actions('Find_CTIX_incident')?['status'], 'Succeeded'), coalesce(body('Find_CTIX_incident')?['results'], json('[]')), json('[]'))",
+                                        "where": "@equals(string(item()?['name']), string(body('Query_incident')?['tables']?[0]?['rows']?[0]?[10]))"
+                                    },
+                                    "runAfter": {
+                                        "Find_CTIX_incident": [
+                                            "Succeeded",
+                                            "Failed",
+                                            "TimedOut"
+                                        ]
+                                    }
+                                }
+                            },
+                            "runAfter": {
+                                "Initialize_AttackPatterns": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Filter_failed_actions": {
+                            "type": "Query",
+                            "inputs": {
+                                "from": "@result('Process')",
+                                "where": "@equals(item()?['status'], 'Failed')"
+                            },
+                            "runAfter": {
+                                "Process": [
+                                    "Failed",
+                                    "TimedOut"
+                                ]
+                            }
+                        },
+                        "Compose_error_detail": {
+                            "type": "Compose",
+                            "inputs": "@{concat(coalesce(first(body('Filter_failed_actions'))?['name'], 'Process'), ': ', if(not(empty(string(coalesce(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['message'], '')))), string(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['message']), if(not(empty(string(coalesce(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['detail'], '')))), string(json(if(startsWith(trim(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], ''))), uriComponentToString('%7B')), string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), '{}'))?['detail']), if(not(empty(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')))), take(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['body'], '')), 300), coalesce(first(body('Filter_failed_actions'))?['error']?['message'], 'the step failed')))), if(empty(string(coalesce(first(body('Filter_failed_actions'))?['outputs']?['statusCode'], ''))), '', concat(' (HTTP ', string(first(body('Filter_failed_actions'))?['outputs']?['statusCode']), ')')))}",
+                            "runAfter": {
+                                "Filter_failed_actions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Condition_Comment_Failure": {
+                            "type": "If",
+                            "expression": {
+                                "and": [
+                                    {
+                                        "less": [
+                                            "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['commentsCount'], 0)",
+                                            100
+                                        ]
+                                    }
+                                ]
+                            },
+                            "actions": {
+                                "Comment_Failure_Action": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                                            }
+                                        },
+                                        "method": "post",
+                                        "path": "/Incidents/Comment",
+                                        "body": {
+                                            "incidentArmId": "@triggerBody()?['object']?['id']",
+                                            "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Push incident</b><br>The push failed at @{replace(replace(outputs('Compose_error_detail'), '<', '&lt;'), '>', '&gt;')}</p>"
+                                        }
+                                    },
+                                    "runAfter": {}
+                                }
+                            },
+                            "else": {
+                                "actions": {}
+                            },
+                            "runAfter": {
+                                "Compose_error_detail": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Terminate_failed": {
+                            "type": "Terminate",
+                            "inputs": {
+                                "runStatus": "Failed",
+                                "runError": {
+                                    "code": "PushIncidentFailed",
+                                    "message": "@{outputs('Compose_error_detail')}"
+                                }
+                            },
+                            "runAfter": {
+                                "Condition_Comment_Failure": [
+                                    "Succeeded",
+                                    "Failed",
+                                    "Skipped",
+                                    "TimedOut"
+                                ],
+                                "Compose_error_detail": [
+                                    "Succeeded"
+                                ]
+                            }
+                        }
+                    },
+                    "outputs": {}
+                },
+                "parameters": {
+                    "$connections": {
+                        "value": {
+                            "keyvault": {
+                                "connectionId": "[resourceId('Microsoft.Web/connections', variables('KeyvaultConnectionName'))]",
+                                "connectionName": "[variables('KeyvaultConnectionName')]",
+                                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/Keyvault')]",
+                                "connectionProperties": {}
+                            },
+                            "azuresentinel": {
+                                "connectionId": "[resourceId('Microsoft.Web/connections', variables('MicrosoftSentinelConnectionName'))]",
+                                "connectionName": "[variables('MicrosoftSentinelConnectionName')]",
+                                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/azuresentinel')]",
+                                "connectionProperties": {
+                                    "authentication": {
+                                        "type": "ManagedServiceIdentity"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "BaseUrl": {
+                        "value": "[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
+                    },
+                    "WorkspaceCustomerId": {
+                        "value": "[reference(variables('WorkspaceId'), '2025-07-01').customerId]"
+                    },
+                    "SourceName": {
+                        "value": "[trim(parameters('CTIXSourceName'))]"
+                    },
+                    "CollectionName": {
+                        "value": "[trim(parameters('CTIXCollectionName'))]"
+                    },
+                    "DefaultTLP": {
+                        "value": "[parameters('DefaultTLP')]"
+                    },
+                    "DefaultTags": {
+                        "value": "[parameters('DefaultTags')]"
+                    }
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Authorization/roleAssignments",
+            "apiVersion": "2022-04-01",
+            "name": "[guid(variables('WorkspaceId'), parameters('PlaybookName'), variables('LogAnalyticsReader'))]",
+            "scope": "[variables('WorkspaceId')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]"
+            ],
+            "properties": {
+                "roleDefinitionId": "[variables('LogAnalyticsReader')]",
+                "principalId": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal"
+            }
+        },
+        {
+            "type": "Microsoft.Authorization/roleAssignments",
+            "apiVersion": "2022-04-01",
+            "name": "[guid(resourceGroup().id, parameters('PlaybookName'), variables('SentinelResponder'))]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]"
+            ],
+            "properties": {
+                "roleDefinitionId": "[variables('SentinelResponder')]",
+                "principalId": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal"
+            }
+        }
+    ]
+}

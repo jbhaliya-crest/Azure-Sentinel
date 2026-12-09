@@ -1,0 +1,159 @@
+id: b3f625b9-a428-5541-87a6-48018e50c870
+Function:
+  Title: Parser for CywareIntelExchangeCorrelate
+  Version: "1.0.0"
+  LastUpdated: "2026-11-02"
+Category: Microsoft Sentinel Parser
+FunctionName: CywareIntelExchangeCorrelate
+FunctionAlias: CywareIntelExchangeCorrelate
+FunctionParams:
+  - Name: starttime
+    Type: datetime
+    Default: datetime(null)
+  - Name: endtime
+    Type: datetime
+    Default: datetime(null)
+  - Name: asimParsers
+    Type: dynamic
+    Default: dynamic(["*"])
+  - Name: iocTypes
+    Type: dynamic
+    Default: dynamic(["*"])
+  - Name: searchAlgo
+    Type: string
+    Default: "ASIM Parsers"
+  - Name: includeInactive
+    Type: bool
+    Default: false
+  - Name: includeExpired
+    Type: bool
+    Default: false
+FunctionQuery: |
+  let NormalizeValue = (value: string) {
+      trim_end(@"[/.]+", tolower(replace_regex(trim(@"\s+", value), @"^[a-zA-Z][a-zA-Z0-9+.\-]*://", "")))
+  };
+  let CtixIndicators = CywareIntelExchangeIndicators
+  // Only active CTIX indicators are matched. With includeInactive, inactive (allowlisted, deprecated,
+  // false-positive or revoked) indicators are matched too; expired indicators only with includeExpired as well.
+  | where IsActive == true or (includeInactive and (includeExpired or isnull(ValidUntil) or ValidUntil > now()))
+  | where "*" in (iocTypes) or IocType in (iocTypes)
+  | extend MatchKey = NormalizeValue(Indicator)
+  // Values that differ only in case, URL scheme or a trailing "/" or "." count as one indicator.
+  | summarize arg_max(TimeGenerated, *) by IocType, MatchKey;
+  let CtixKeys = CtixIndicators
+  | where isnotempty(MatchKey)
+  | distinct MatchKey;
+  let Matches = union isfuzzy=true
+      (_ASim_NetworkSession
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "NetworkSession" in (asimParsers))
+      | project TimeGenerated, LogSource = "NetworkSession",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("SrcIpAddr", "")),
+              tostring(column_ifexists("DstIpAddr", "")),
+              tostring(column_ifexists("SrcNatIpAddr", "")),
+              tostring(column_ifexists("DstNatIpAddr", "")),
+              tostring(column_ifexists("SrcHostname", "")),
+              tostring(column_ifexists("DstHostname", "")),
+              tostring(column_ifexists("SrcFQDN", "")),
+              tostring(column_ifexists("DstFQDN", "")),
+              tostring(column_ifexists("SrcDomain", "")),
+              tostring(column_ifexists("DstDomain", ""))), dynamic([]))),
+      (_ASim_WebSession
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "WebSession" in (asimParsers))
+      | project TimeGenerated, LogSource = "WebSession",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("SrcIpAddr", "")),
+              tostring(column_ifexists("DstIpAddr", "")),
+              tostring(column_ifexists("Url", "")),
+              tostring(column_ifexists("UrlOriginal", "")),
+              tostring(column_ifexists("DstHostname", "")),
+              tostring(column_ifexists("DstFQDN", "")),
+              tostring(column_ifexists("DstDomain", "")),
+              tostring(column_ifexists("FileMD5", "")),
+              tostring(column_ifexists("FileSHA1", "")),
+              tostring(column_ifexists("FileSHA256", "")),
+              extract(@"^(?:[a-zA-Z][a-zA-Z0-9+.\-]*://)?([^/:?#]+)", 1, tostring(column_ifexists("Url", "")))), dynamic([]))),
+      (_ASim_Dns
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "DNS" in (asimParsers))
+      | extend DnsAnswers = extract_all(@"(\d{1,3}(?:\.\d{1,3}){3})", tostring(column_ifexists("DnsResponseName", "")))
+      | project TimeGenerated, LogSource = "DNS",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("SrcIpAddr", "")),
+              tostring(column_ifexists("DstIpAddr", "")),
+              tostring(column_ifexists("DnsQuery", ""))), iff(array_length(DnsAnswers) > 0, DnsAnswers, dynamic([])), dynamic([]))),
+      (_ASim_DhcpEvent
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "DHCP" in (asimParsers))
+      | project TimeGenerated, LogSource = "DHCP",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("SrcIpAddr", "")),
+              tostring(column_ifexists("SrcHostname", "")),
+              tostring(column_ifexists("SrcFQDN", "")),
+              tostring(column_ifexists("SrcDomain", ""))), dynamic([]))),
+      (_ASim_Authentication
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "Authentication" in (asimParsers))
+      | project TimeGenerated, LogSource = "Authentication",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("SrcIpAddr", "")),
+              tostring(column_ifexists("TargetIpAddr", "")),
+              tostring(column_ifexists("TargetUsername", "")),
+              tostring(column_ifexists("ActorUsername", "")),
+              tostring(column_ifexists("SrcHostname", "")),
+              tostring(column_ifexists("TargetHostname", "")),
+              tostring(column_ifexists("TargetUrl", ""))), dynamic([]))),
+      (_ASim_AuditEvent
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "Audit" in (asimParsers))
+      | project TimeGenerated, LogSource = "Audit",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("SrcIpAddr", "")),
+              tostring(column_ifexists("TargetIpAddr", "")),
+              tostring(column_ifexists("ActorUsername", "")),
+              tostring(column_ifexists("TargetUsername", "")),
+              tostring(column_ifexists("TargetUrl", ""))), dynamic([]))),
+      (_ASim_FileEvent
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "FileEvent" in (asimParsers))
+      | project TimeGenerated, LogSource = "FileEvent",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("TargetFileMD5", "")),
+              tostring(column_ifexists("TargetFileSHA1", "")),
+              tostring(column_ifexists("TargetFileSHA256", "")),
+              tostring(column_ifexists("SrcFileMD5", "")),
+              tostring(column_ifexists("SrcFileSHA1", "")),
+              tostring(column_ifexists("SrcFileSHA256", "")),
+              tostring(column_ifexists("TargetUrl", "")),
+              tostring(column_ifexists("SrcIpAddr", ""))), dynamic([]))),
+      (_ASim_ProcessEvent
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "ProcessEvent" in (asimParsers))
+      | project TimeGenerated, LogSource = "ProcessEvent",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("TargetProcessMD5", "")),
+              tostring(column_ifexists("TargetProcessSHA1", "")),
+              tostring(column_ifexists("TargetProcessSHA256", "")),
+              tostring(column_ifexists("ActingProcessMD5", "")),
+              tostring(column_ifexists("ActingProcessSHA1", "")),
+              tostring(column_ifexists("ActingProcessSHA256", "")),
+              tostring(column_ifexists("ParentProcessMD5", "")),
+              tostring(column_ifexists("ParentProcessSHA1", "")),
+              tostring(column_ifexists("ParentProcessSHA256", ""))), dynamic([]))),
+      (_ASim_RegistryEvent
+      | where searchAlgo == "ASIM Parsers" and ("*" in (asimParsers) or "RegistryEvent" in (asimParsers))
+      | project TimeGenerated, LogSource = "RegistryEvent",
+          Values = set_union(pack_array(
+              tostring(column_ifexists("RegistryKey", "")),
+              tostring(column_ifexists("RegistryPreviousKey", ""))), dynamic([]))),
+      (ThreatIntelIndicators
+      | where searchAlgo == "ThreatIntelIndicators"
+      | where SourceSystem != "CywareIntelExchange" and isnotempty(ObservableValue)
+      | summarize arg_max(TimeGenerated, SourceSystem, ObservableValue, IsActive) by Id
+      // Only indicators that are still active in the other feed count as matches.
+      | where IsActive == true
+      | project TimeGenerated, LogSource = SourceSystem, Values = pack_array(tostring(ObservableValue)))
+  | where TimeGenerated between (coalesce(starttime, datetime(1900-01-01)) .. coalesce(endtime, now()))
+  | mv-expand Value = Values to typeof(string)
+  | where isnotempty(Value)
+  | extend MatchKey = NormalizeValue(Value)
+  | where MatchKey in (CtixKeys)
+  | summarize MatchCount = count(), FirstMatchTime = min(TimeGenerated), LastMatchTime = max(TimeGenerated),
+      MatchDays = make_set(startofday(TimeGenerated)), LogSources = make_set(LogSource) by MatchKey;
+  CtixIndicators
+  | join kind=inner Matches on MatchKey
+  | project-away MatchKey1, Data, Ctix, Markings

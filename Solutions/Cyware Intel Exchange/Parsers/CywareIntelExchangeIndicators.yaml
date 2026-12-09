@@ -1,0 +1,50 @@
+id: c4c39ee6-b1df-57da-8883-211acd7be87c
+Function:
+  Title: Parser for CywareIntelExchangeIndicators
+  Version: "1.0.0"
+  LastUpdated: "2026-10-16"
+Category: Microsoft Sentinel Parser
+FunctionName: CywareIntelExchangeIndicators
+FunctionAlias: CywareIntelExchangeIndicators
+FunctionQuery: |
+  ThreatIntelIndicators
+  | where SourceSystem == "CywareIntelExchange"
+  | summarize arg_max(TimeGenerated, *) by Id
+  | extend Ctix = Data.extensions,
+      Markings = tostring(Data.object_marking_refs)
+  | extend RawIocType = coalesce(tostring(Ctix.ioc_type), replace_string(ObservableKey, ":value", ""))
+  | extend CtixId = coalesce(tostring(Ctix.ctix_id), tostring(Data.id)),
+      Indicator = ObservableValue,
+      IocType = case(RawIocType == "ipv4-addr", "IPv4",
+                     RawIocType == "ipv6-addr", "IPv6",
+                     RawIocType == "domain-name", "Domain",
+                     RawIocType == "url", "URL",
+                     RawIocType startswith "file", "File",
+                     RawIocType == "email-addr", "Email",
+                     RawIocType == "windows-registry-key", "Registry",
+                     RawIocType == "autonomous-system", "ASN",
+                     RawIocType == "network-traffic", "Network",
+                     RawIocType),
+      Confidence = toint(Ctix.ctix_score),
+      Tlp = case(isnotempty(tostring(Ctix.tlp)), toupper(tostring(Ctix.tlp)),
+                 Markings has "613f2e26-407d-48c7-9eca-b8e91df99dc9", "WHITE",
+                 Markings has "34098fce-860f-48ae-8e50-ebd3cc5e41da", "GREEN",
+                 Markings has "f88d31f6-486f-44da-b317-01333bde0b82", "AMBER",
+                 Markings has "5e57c739-391a-4eb3-b6be-7d15ca92d5ed", "RED",
+                 "Not set"),
+      CtixCreated = coalesce(todatetime(Ctix.ctix_created), todatetime(Data.created)),
+      CtixModified = coalesce(todatetime(Ctix.ctix_modified), todatetime(Data.modified)),
+      IsWhitelisted = tobool(Ctix.is_whitelist),
+      IsDeprecated = tobool(Ctix.is_deprecated),
+      IsFalsePositive = tobool(Ctix.is_false_positive),
+      IsRevoked = tobool(Ctix.is_revoked),
+      ManualReview = tobool(Ctix.manual_review),
+      IsActioned = tobool(Ctix.is_actioned),
+      Country = tostring(Ctix.country),
+      Sources = iff(isnull(Ctix.sources), dynamic([]), Ctix.sources),
+      Tags = iff(isnull(Ctix.tags), Data.labels, Ctix.tags),
+      Relations = iff(isnull(Ctix.relations), dynamic({}), Ctix.relations),
+      CustomAttributes = Ctix.custom_attributes,
+      EnrichmentData = Ctix.enrichment
+  // CTIX can hold several records with the same value; keep the latest record per value.
+  | summarize arg_max(TimeGenerated, *) by IocType, Indicator

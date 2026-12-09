@@ -1,0 +1,49 @@
+{
+  "Name": "Cyware Intel Exchange",
+  "Author": "Cyware - support@cyware.com",
+  "Logo": "<img src=\"https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Logos/cyware-logo.svg\" width=\"75px\" height=\"75px\">",
+  "Description": "The [Cyware Intel Exchange (CTIX)](https://www.cyware.com/products/threat-intelligence-platform-tip) solution for Microsoft Sentinel ingests Indicators of Compromise (IOCs) published by CTIX into the Microsoft Sentinel Threat Intelligence platform as STIX 2.1 indicators, and lets analysts work with CTIX directly from Microsoft Sentinel. It provides a data connector, parsers, analytic rules, workbooks and playbooks to look up, create, enrich and manage CTIX indicators, push Microsoft Sentinel incidents and alerts to CTIX, and match CTIX watchlist indicators against your data.\n\n**Underlying Microsoft Technologies used:**\n\nThis solution takes a dependency on the following technologies, and some of these dependencies either may be in [Preview](https://azure.microsoft.com/support/legal/preview-supplemental-terms/) state or might result in additional ingestion or operational costs:\n\na. [Microsoft Sentinel Threat Intelligence Upload Indicators API](https://learn.microsoft.com/azure/sentinel/stix-objects-api)\n\nb. [Azure Functions](https://azure.microsoft.com/services/functions/#overview)\n\nc. [Azure Logic Apps](https://azure.microsoft.com/services/logic-apps/)\n\nd. [Azure Monitor Logs Ingestion API](https://learn.microsoft.com/azure/azure-monitor/logs/logs-ingestion-api-overview)\n\ne. [Azure Key Vault](https://azure.microsoft.com/products/key-vault)",
+  "Data Connectors": [
+    "Data Connectors/CywareIntelExchange_API_FunctionApp.json"
+  ],
+  "Parsers": [
+    "Parsers/CywareIntelExchangeCorrelate.yaml",
+    "Parsers/CywareIntelExchangeIndicators.yaml"
+  ],
+  "Analytic Rules": [
+    "Analytic Rules/CywareIntelExchange_ClearedIndicatorActiveAgain.yaml",
+    "Analytic Rules/CywareIntelExchange_HighRiskIndicatorCleared.yaml",
+    "Analytic Rules/CywareIntelExchange_HighRiskIndicatorSpike.yaml",
+    "Analytic Rules/CywareIntelExchange_IndicatorRescoredHighRisk.yaml",
+    "Analytic Rules/CywareIntelExchange_NewHighRiskIndicator.yaml"
+  ],
+  "Workbooks": [
+    "Workbooks/CywareIntelExchange_Actions.json",
+    "Workbooks/CywareIntelExchange_Overview.json"
+  ],
+  "Playbooks": [
+    "Playbooks/Cyware Intel Exchange Add Indicator To Allowlist/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Add Indicator To Watchlist/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Add New Indicator/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Add Note To Indicator/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Add Or Remove Indicator Tags/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Add Or Remove Tags On Threat Bulletin/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Create Bulk IOCs/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Create Indicator From Incident/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Enrich Vulnerability/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Get Indicator Details/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Get Watchlist Occurrences/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Get Watchlist Occurrences For Incident/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Push Alert To CTIX/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Push Incident To CTIX/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Search Indicators/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Update Indicator Analyst Score/azuredeploy.json",
+    "Playbooks/Cyware Intel Exchange Update Indicator Status/azuredeploy.json",
+    "Playbooks/Delete Expired CTIX Indicators/azuredeploy.json"
+  ],
+  "BasePath": "C:\\Users\\jay.bhaliya\\Desktop\\Azure-Sentinel\\Solutions\\Cyware Intel Exchange",
+  "Version": "3.0.0",
+  "Metadata": "SolutionMetadata.json",
+  "TemplateSpec": true,
+  "Is1PConnector": false
+}

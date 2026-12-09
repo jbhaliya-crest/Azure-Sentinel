@@ -1,0 +1,109 @@
+{
+    "Name": "CywareIntelExchangeIndicatorSearch_CL",
+    "Properties": [
+        {
+            "name": "TimeGenerated",
+            "type": "datetime"
+        },
+        {
+            "name": "SearchId",
+            "type": "string"
+        },
+        {
+            "name": "RowType",
+            "type": "string"
+        },
+        {
+            "name": "Message",
+            "type": "string"
+        },
+        {
+            "name": "Query",
+            "type": "string"
+        },
+        {
+            "name": "TotalMatches",
+            "type": "long"
+        },
+        {
+            "name": "ReturnedCount",
+            "type": "int"
+        },
+        {
+            "name": "CtixId",
+            "type": "string"
+        },
+        {
+            "name": "Indicator",
+            "type": "string"
+        },
+        {
+            "name": "IocType",
+            "type": "string"
+        },
+        {
+            "name": "Confidence",
+            "type": "int"
+        },
+        {
+            "name": "Tlp",
+            "type": "string"
+        },
+        {
+            "name": "Severity",
+            "type": "string"
+        },
+        {
+            "name": "Tags",
+            "type": "dynamic"
+        },
+        {
+            "name": "Sources",
+            "type": "dynamic"
+        },
+        {
+            "name": "CtixCreated",
+            "type": "datetime"
+        },
+        {
+            "name": "CtixModified",
+            "type": "datetime"
+        },
+        {
+            "name": "ValidUntil",
+            "type": "datetime"
+        },
+        {
+            "name": "IsDeprecated",
+            "type": "boolean"
+        },
+        {
+            "name": "IsFalsePositive",
+            "type": "boolean"
+        },
+        {
+            "name": "IsAllowlisted",
+            "type": "boolean"
+        },
+        {
+            "name": "IsReviewed",
+            "type": "boolean"
+        },
+        {
+            "name": "TenantId",
+            "type": "string"
+        },
+        {
+            "name": "SourceSystem",
+            "type": "string"
+        },
+        {
+            "name": "Type",
+            "type": "string"
+        },
+        {
+            "name": "_ResourceId",
+            "type": "string"
+        }
+    ]
+}

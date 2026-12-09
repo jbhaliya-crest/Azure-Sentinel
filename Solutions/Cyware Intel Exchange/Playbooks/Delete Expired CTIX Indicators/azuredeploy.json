@@ -1,0 +1,462 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "title": "Cyware Intel Exchange - Delete Expired CTIX Indicators",
+    "description": "Scheduled playbook that deletes expired (validUntil earlier than now) threat intelligence indicators whose source is CywareIntelExchange from Microsoft Sentinel. Indicators from other sources and unexpired indicators are never deleted.",
+    "prerequisites": [
+      "1. Microsoft Sentinel enabled on an existing Log Analytics workspace, in the same resource group and subscription where this playbook is deployed",
+      "2. The Cyware Intel Exchange data connector is sending indicators with source CywareIntelExchange",
+      "3. The account that deploys the playbook needs Owner or User Access Administrator on the resource group, because the deployment assigns the Microsoft Sentinel Contributor role to the playbook's managed identity"
+    ],
+    "postDeployment": [
+      "**a. Role (assigned by the deployment)**",
+      "",
+      "The playbook needs permission to read and delete threat intelligence indicators in your Microsoft Sentinel workspace. The deployment gives its managed identity the Microsoft Sentinel Contributor role on the workspace; it can take a few minutes to apply. If the deploying account could not create the role assignment, assign it manually:",
+      "",
+      "1. In the Azure portal, open the Log Analytics workspace that has Microsoft Sentinel enabled.",
+      "2. Select Access control (IAM) > Add > Add role assignment.",
+      "3. Select the role Microsoft Sentinel Contributor, then select Next.",
+      "4. Under Assign access to, select Managed identity, then select Select members.",
+      "5. Choose the Logic app type, select this playbook, then select Review + assign."
+    ],
+    "prerequisitesDeployTemplateFile": "",
+    "lastUpdateTime": "2026-11-17T00:00:00.000Z",
+    "entities": [],
+    "tags": [
+      "Maintenance",
+      "Threat Intelligence"
+    ],
+    "support": {
+      "tier": "Partner",
+      "name": "Cyware",
+      "link": "https://cyware.com/contact-us"
+    },
+    "author": {
+      "name": "Cyware"
+    },
+    "releaseNotes": [
+      {
+        "version": "1.0.0",
+        "title": "Cyware Intel Exchange - Delete Expired CTIX Indicators",
+        "notes": [
+          "Initial version"
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "PlaybookName": {
+      "type": "string",
+      "defaultValue": "CywareIntelExchange-DeleteExpiredIndicators",
+      "minLength": 1,
+      "maxLength": 80,
+      "metadata": {
+        "description": "Name of the Logic App (playbook)."
+      }
+    },
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Region of the Logic App (for example eastus). Required."
+      }
+    },
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Microsoft Sentinel (Log Analytics) workspace."
+      },
+      "minLength": 1
+    },
+    "intervalHours": {
+      "type": "int",
+      "minValue": 1,
+      "metadata": {
+        "description": "How often the playbook runs, in hours (whole number, minimum 1). Required. Suggested value: 1 (runs every hour)."
+      }
+    }
+  },
+  "variables": {
+    "armAudience": "[substring(variables('armEndpoint'), 0, sub(length(variables('armEndpoint')), 1))]",
+    "indicatorSource": "CywareIntelExchange",
+    "maxBatches": "[int('150')]",
+    "deleteConcurrency": "[int('5')]",
+    "armEndpoint": "[if(endsWith(environment().resourceManager, '/'), environment().resourceManager, concat(environment().resourceManager, '/'))]",
+    "apiVersion": "2025-09-01",
+    "pageSize": "[int('100')]",
+    "WorkspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+    "SentinelContributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ab8e14d6-4a74-4a29-9ba8-549422addade')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('PlaybookName')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "intervalHours": {
+              "type": "int"
+            },
+            "subscriptionId": {
+              "type": "string"
+            },
+            "resourceGroup": {
+              "type": "string"
+            },
+            "indicatorSource": {
+              "type": "string"
+            },
+            "armEndpoint": {
+              "type": "string"
+            },
+            "sentinelApiVersion": {
+              "type": "string"
+            },
+            "pageSize": {
+              "type": "int"
+            }
+          },
+          "triggers": {
+            "Recurrence": {
+              "type": "Recurrence",
+              "recurrence": {
+                "frequency": "Hour",
+                "interval": "@parameters('intervalHours')"
+              }
+            }
+          },
+          "actions": {
+            "Init_subscriptionId": {
+              "type": "InitializeVariable",
+              "runAfter": {},
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "subscriptionId",
+                    "type": "string",
+                    "value": "@parameters('subscriptionId')"
+                  }
+                ]
+              }
+            },
+            "Init_resourceGroup": {
+              "type": "InitializeVariable",
+              "runAfter": {
+                "Init_subscriptionId": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "resourceGroup",
+                    "type": "string",
+                    "value": "@parameters('resourceGroup')"
+                  }
+                ]
+              }
+            },
+            "Init_workspace": {
+              "type": "InitializeVariable",
+              "runAfter": {
+                "Init_resourceGroup": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "workspace",
+                    "type": "string",
+                    "value": "[parameters('workspaceName')]"
+                  }
+                ]
+              }
+            },
+            "Init_sourceFilter": {
+              "type": "InitializeVariable",
+              "runAfter": {
+                "Init_workspace": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "sourceFilter",
+                    "type": "string",
+                    "value": "@parameters('indicatorSource')"
+                  }
+                ]
+              }
+            },
+            "Init_runStart": {
+              "type": "InitializeVariable",
+              "runAfter": {
+                "Init_armEndpoint": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "runStart",
+                    "type": "string",
+                    "value": "@{utcNow()}"
+                  }
+                ]
+              }
+            },
+            "Init_batchCount": {
+              "type": "InitializeVariable",
+              "runAfter": {
+                "Init_runStart": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "batchCount",
+                    "type": "integer",
+                    "value": -1
+                  }
+                ]
+              }
+            },
+            "Until_no_more_expired": {
+              "type": "Until",
+              "runAfter": {
+                "Init_totalDeleted": [
+                  "Succeeded"
+                ]
+              },
+              "expression": "@equals(variables('batchCount'), 0)",
+              "limit": {
+                "count": "[variables('maxBatches')]",
+                "timeout": "PT2H"
+              },
+              "actions": {
+                "Query_expired": {
+                  "type": "Http",
+                  "runAfter": {},
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@{concat(variables('armEndpoint'), 'subscriptions/', variables('subscriptionId'), '/resourceGroups/', variables('resourceGroup'), '/providers/Microsoft.OperationalInsights/workspaces/', variables('workspace'), '/providers/Microsoft.SecurityInsights/threatIntelligence/main/queryIndicators?api-version=', parameters('sentinelApiVersion'))}",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "pageSize": "@parameters('pageSize')",
+                      "includeDisabled": true,
+                      "sources": [
+                        "@{variables('sourceFilter')}"
+                      ],
+                      "minValidUntil": "1970-01-01T00:00:00Z",
+                      "maxValidUntil": "@{variables('runStart')}"
+                    },
+                    "authentication": {
+                      "type": "ManagedServiceIdentity",
+                      "audience": "[variables('armAudience')]"
+                    }
+                  }
+                },
+                "Set_batchCount": {
+                  "type": "SetVariable",
+                  "runAfter": {
+                    "Query_expired": [
+                      "Succeeded"
+                    ]
+                  },
+                  "inputs": {
+                    "name": "batchCount",
+                    "value": "@length(coalesce(body('Query_expired')?['value'], json('[]')))"
+                  }
+                },
+                "For_each_expired": {
+                  "type": "Foreach",
+                  "runAfter": {
+                    "Set_batchCount": [
+                      "Succeeded"
+                    ]
+                  },
+                  "foreach": "@coalesce(body('Query_expired')?['value'], json('[]'))",
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": "[variables('deleteConcurrency')]"
+                    }
+                  },
+                  "actions": {
+                    "Delete_indicator": {
+                      "type": "Http",
+                      "runAfter": {},
+                      "inputs": {
+                        "method": "DELETE",
+                        "uri": "@{concat(variables('armEndpoint'), 'subscriptions/', variables('subscriptionId'), '/resourceGroups/', variables('resourceGroup'), '/providers/Microsoft.OperationalInsights/workspaces/', variables('workspace'), '/providers/Microsoft.SecurityInsights/threatIntelligence/main/indicators/', items('For_each_expired')?['name'], '?api-version=', parameters('sentinelApiVersion'))}",
+                        "authentication": {
+                          "type": "ManagedServiceIdentity",
+                          "audience": "[variables('armAudience')]"
+                        }
+                      }
+                    }
+                  }
+                },
+                "Add_to_totalDeleted": {
+                  "type": "IncrementVariable",
+                  "runAfter": {
+                    "For_each_expired": [
+                      "Succeeded"
+                    ]
+                  },
+                  "inputs": {
+                    "name": "totalDeleted",
+                    "value": "@variables('batchCount')"
+                  }
+                }
+              }
+            },
+            "Handle_failure": {
+              "type": "Terminate",
+              "runAfter": {
+                "Until_no_more_expired": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "CTIXExpiredIndicatorCleanupFailed",
+                  "message": "Query or delete of expired CywareIntelExchange indicators failed, or the batch/time limit was reached with indicators remaining. Open the run history and check Query_expired and Delete_indicator. A 403 means the Logic App managed identity does not have the Microsoft Sentinel Contributor role on the workspace."
+                }
+              }
+            },
+            "Init_totalDeleted": {
+              "type": "InitializeVariable",
+              "runAfter": {
+                "Init_batchCount": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "totalDeleted",
+                    "type": "integer",
+                    "value": 0
+                  }
+                ]
+              }
+            },
+            "If_nothing_expired": {
+              "type": "If",
+              "runAfter": {
+                "Until_no_more_expired": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@variables('totalDeleted')",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Terminate_cancelled_no_expired": {
+                  "type": "Terminate",
+                  "runAfter": {},
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Init_armEndpoint": {
+              "type": "InitializeVariable",
+              "runAfter": {
+                "Init_sourceFilter": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "variables": [
+                  {
+                    "name": "armEndpoint",
+                    "type": "string",
+                    "value": "@parameters('armEndpoint')"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": {
+          "intervalHours": {
+            "value": "[parameters('intervalHours')]"
+          },
+          "subscriptionId": {
+            "value": "[subscription().subscriptionId]"
+          },
+          "resourceGroup": {
+            "value": "[resourceGroup().name]"
+          },
+          "indicatorSource": {
+            "value": "[variables('indicatorSource')]"
+          },
+          "armEndpoint": {
+            "value": "[variables('armEndpoint')]"
+          },
+          "sentinelApiVersion": {
+            "value": "[variables('apiVersion')]"
+          },
+          "pageSize": {
+            "value": "[variables('pageSize')]"
+          }
+        }
+      },
+      "tags": {
+        "hidden-SentinelTemplateName": "Delete-Expired-CTIX-Indicators",
+        "hidden-SentinelTemplateVersion": "1.0.0"
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(variables('WorkspaceId'), parameters('PlaybookName'), variables('SentinelContributor'))]",
+      "scope": "[variables('WorkspaceId')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]"
+      ],
+      "properties": {
+        "roleDefinitionId": "[variables('SentinelContributor')]",
+        "principalId": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      }
+    }
+  ],
+  "outputs": {
+    "PlaybookName": {
+      "type": "string",
+      "value": "[parameters('PlaybookName')]"
+    },
+    "principalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'Full').identity.principalId]"
+    }
+  }
+}

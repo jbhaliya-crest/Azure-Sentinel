@@ -12244,5 +12244,52 @@
     "templateRelativePath": "BigIDDSPMOverview.json",
     "subtitle": "",
     "provider": "BigID"
+  },
+  {
+    "workbookKey": "CywareIntelExchange_Overview",
+    "logoFileName": "cyware-logo.svg",
+    "description": "Gain insights into Cyware Intel Exchange threat intelligence ingested into Microsoft Sentinel: indicator volumes, types, scores, TLP and status, and correlation of CTIX indicators with your data sources.",
+    "dataTypesDependencies": [
+      "ThreatIntelIndicators"
+    ],
+    "dataConnectorsDependencies": [
+      "CywareIntelExchangeAPI"
+    ],
+    "previewImagesFileNames": [
+      "CywareIntelExchangeOverviewBlack1.png",
+      "CywareIntelExchangeOverviewBlack2.png",
+      "CywareIntelExchangeOverviewWhite1.png",
+      "CywareIntelExchangeOverviewWhite2.png"
+    ],
+    "version": "1.0.0",
+    "title": "Cyware Intel Exchange Overview",
+    "templateRelativePath": "CywareIntelExchange_Overview.json",
+    "subtitle": "",
+    "provider": "Cyware"
+  },
+  {
+    "workbookKey": "CywareIntelExchange_Actions",
+    "logoFileName": "cyware-logo.svg",
+    "description": "Take action on Cyware Intel Exchange indicators from Microsoft Sentinel: look up, search and enrich indicators, update status and scores, add tags, notes and allowlist entries, manage the CTIX watchlist and review playbook results.",
+    "dataTypesDependencies": [
+      "ThreatIntelIndicators",
+      "CywareIntelExchangePlaybookResults_CL",
+      "CywareIntelExchangeVulnerabilityEnrichment_CL",
+      "CywareIntelExchangeWatchlistOccurrences_CL",
+      "CywareIntelExchangeIndicatorSearch_CL",
+      "SecurityAlert"
+    ],
+    "dataConnectorsDependencies": [
+      "CywareIntelExchangeAPI"
+    ],
+    "previewImagesFileNames": [
+      "CywareIntelExchangeActionsBlack1.png",
+      "CywareIntelExchangeActionsWhite1.png"
+    ],
+    "version": "1.0.0",
+    "title": "Cyware Intel Exchange Actions",
+    "templateRelativePath": "CywareIntelExchange_Actions.json",
+    "subtitle": "",
+    "provider": "Cyware"
   }
 ]

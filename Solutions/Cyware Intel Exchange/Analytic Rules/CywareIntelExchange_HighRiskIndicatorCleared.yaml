@@ -1,0 +1,89 @@
+id: 4b9f2d83-6a17-4c05-b8e3-9a2c7f1d5e96
+name: Cyware Intel Exchange - High-risk indicator cleared
+description: |
+  An indicator from Cyware Intel Exchange (CTIX) with a CTIX score of 80 or more was allowlisted, deprecated, marked as a false positive or revoked. Blocks or incidents based on the indicator can be reviewed, and removed or closed if appropriate. The score threshold is set at the start of the query.
+severity: Informational
+status: Available
+requiredDataConnectors:
+  - connectorId: ThreatIntelligenceUploadIndicatorsAPI
+    dataTypes:
+      - ThreatIntelIndicators
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1071
+query: |
+  let lookback = 14d;
+  let runWindow = 1h;   // same as the rule frequency
+  let minScore = 80;
+  let Flag = (v: dynamic) { coalesce(tobool(v), false) };
+  ThreatIntelIndicators
+  | where TimeGenerated > ago(lookback)
+  | where SourceSystem == "CywareIntelExchange"
+  | extend Ctix = Data.extensions
+  | where isnotempty(tostring(Ctix.ctix_id))
+  | extend CtixId = tostring(Ctix.ctix_id),
+      Indicator = ObservableValue,
+      IndicatorType = coalesce(tostring(Ctix.ioc_type), ObservableKey),
+      CtixScore = toint(Ctix.ctix_score),
+      Tlp = toupper(tostring(Ctix.tlp)),
+      CtixCreated = todatetime(Ctix.ctix_created),
+      IsCleared = Flag(Ctix.is_whitelist) or Flag(Ctix.is_deprecated) or Flag(Ctix.is_false_positive) or Flag(Ctix.is_revoked),
+      ClearedAs = strcat_array(set_difference(pack_array(
+          iff(Flag(Ctix.is_whitelist), "Allowlisted", ""), iff(Flag(Ctix.is_deprecated), "Deprecated", ""),
+          iff(Flag(Ctix.is_false_positive), "False positive", ""), iff(Flag(Ctix.is_revoked), "Revoked", "")), dynamic([""])), ", ")
+  | sort by Id asc, TimeGenerated asc
+  | extend PrevId = prev(Id), PreviousScore = prev(CtixScore), PreviousCleared = prev(IsCleared), PreviousClearedAs = prev(ClearedAs)
+  | where Id == PrevId and TimeGenerated > ago(runWindow)
+  | where IsCleared and not(PreviousCleared) and PreviousScore >= minScore
+  | summarize arg_max(TimeGenerated, *) by Id
+  | extend HashKey = extract(@"^file:hashes\.'?([^']+)'?$", 1, ObservableKey)
+  | extend IPAddress = iff(ObservableKey in ("ipv4-addr:value", "ipv6-addr:value"), Indicator, ""),
+      DomainName = iff(ObservableKey == "domain-name:value", Indicator, ""),
+      Url = iff(ObservableKey == "url:value", Indicator, ""),
+      FileHash = iff(isnotempty(HashKey), Indicator, ""),
+      FileHashAlgorithm = case(HashKey == "MD5", "MD5", HashKey == "SHA-1", "SHA1", HashKey == "SHA-256", "SHA256",
+          isnotempty(HashKey), "Unknown", ""),
+      // Custom details have a size limit: long tag and source lists are cut.
+      Tags = substring(tostring(Ctix.tags), 0, 500),
+      Sources = substring(tostring(Ctix.sources), 0, 500)
+  | project TimeGenerated, Indicator, IndicatorType, CtixScore, Tlp, Tags, Sources, CtixId, CtixCreated, ClearedAs, PreviousScore, IPAddress, DomainName, Url, FileHash, FileHashAlgorithm
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+  - entityType: DNS
+    fieldMappings:
+      - identifier: DomainName
+        columnName: DomainName
+  - entityType: URL
+    fieldMappings:
+      - identifier: Url
+        columnName: Url
+  - entityType: FileHash
+    fieldMappings:
+      - identifier: Algorithm
+        columnName: FileHashAlgorithm
+      - identifier: Value
+        columnName: FileHash
+customDetails:
+  ClearedAs: ClearedAs
+  PreviousScore: PreviousScore
+  CtixScore: CtixScore
+  IndicatorType: IndicatorType
+  Tlp: Tlp
+  Tags: Tags
+  Sources: Sources
+  CtixObject: CtixId
+alertDetailsOverride:
+  alertDisplayNameFormat: "Cyware Intel Exchange: high-risk indicator {{Indicator}} cleared ({{ClearedAs}})"
+  alertDescriptionFormat: "The indicator {{Indicator}}, previously CTIX score {{PreviousScore}}, is now {{ClearedAs}} in CTIX."
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

@@ -1,0 +1,81 @@
+{
+    "Name": "CywareIntelExchangeWatchlistOccurrences_CL",
+    "Properties": [
+        {
+            "name": "TimeGenerated",
+            "type": "datetime"
+        },
+        {
+            "name": "RunId",
+            "type": "string"
+        },
+        {
+            "name": "Value",
+            "type": "string"
+        },
+        {
+            "name": "CtixId",
+            "type": "string"
+        },
+        {
+            "name": "Found",
+            "type": "boolean"
+        },
+        {
+            "name": "WatchlistId",
+            "type": "string"
+        },
+        {
+            "name": "IsActive",
+            "type": "boolean"
+        },
+        {
+            "name": "TotalOccurrences",
+            "type": "int"
+        },
+        {
+            "name": "ObjectId",
+            "type": "string"
+        },
+        {
+            "name": "ObjectType",
+            "type": "string"
+        },
+        {
+            "name": "ObjectName",
+            "type": "string"
+        },
+        {
+            "name": "MatchedField",
+            "type": "string"
+        },
+        {
+            "name": "Source",
+            "type": "string"
+        },
+        {
+            "name": "Collection",
+            "type": "string"
+        },
+        {
+            "name": "OccurrenceTime",
+            "type": "datetime"
+        },
+        {
+            "name": "TenantId",
+            "type": "string"
+        },
+        {
+            "name": "SourceSystem",
+            "type": "string"
+        },
+        {
+            "name": "Type",
+            "type": "string"
+        },
+        {
+            "name": "_ResourceId",
+            "type": "string"
+        }
+    ]
+}

@@ -1,0 +1,1534 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "metadata": {
+        "title": "Cyware Intel Exchange - Search Indicators",
+        "description": "Searches the indicators of Cyware Intel Exchange (CTIX) by indicator type, confidence score, TLP, tag or created/modified date range, with the CTIX query language, and writes the matching indicators to the custom table CywareIntelExchangeIndicatorSearch_CL, so the Cyware Intel Exchange Actions workbook shows them. It is triggered from the Search Indicators section of the workbook, where the analyst enters the filters. The results can be used for hunting in Microsoft Sentinel, for example to build a watchlist.",
+        "prerequisites": [
+            "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
+            "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
+            "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+            "4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (Owner or User Access Administrator on the resource group)."
+        ],
+        "postDeployment": [
+            "**a. Authorize the Key Vault connection**",
+            "",
+            "1. Go to your logic app → API connections → select the Key Vault connection resource (Keyvault-{playbook name}).",
+            "2. Go to General → Edit API connection.",
+            "3. Click Authorize and sign in with an account that has Get and List permissions on secrets in the Key Vault (Key Vault Secrets User on an RBAC vault).",
+            "4. Click Save.",
+            "",
+            "The playbook reads the Key Vault as this account. Redeploying the playbook resets the connection: authorize it again after every redeployment. Until then, runs fail on the Get_CTIX_Access_ID step with Unauthorized.",
+            "",
+            "**b. Results table and role (created by the deployment)**",
+            "",
+            "The deployment creates the table CywareIntelExchangeIndicatorSearch_CL, a data collection rule CywareIntel-Search-{suffix} (one per workspace; the suffix is generated from the workspace) that writes to it, and the Monitoring Metrics Publisher role on that rule for the playbook managed identity. Nothing has to be assigned by hand.",
+            "",
+            "Right after deployment the role can take a few minutes to apply; a run in that window fails with HTTP 403 on the table write and can be run again. The first rows can take up to 15 minutes to appear after the table is created; later runs a few minutes.",
+            "",
+            "If the deploying account could not create the role assignment, assign it manually: go to Monitor → Data Collection Rules → CywareIntel-Search-{suffix} → Access control (IAM) → Add role assignment → Monitoring Metrics Publisher → Managed identity → Logic app → this playbook.",
+            "",
+            "**c. Allow workbook users to run the playbook**",
+            "",
+            "Users who run the playbook from the Cyware Intel Exchange Actions workbook need the Logic App Operator (or Logic App Contributor) role on this playbook or its resource group, and at least the Reader role on the resource group so that the playbook appears in the workbook's playbook list.",
+            "",
+            "**d. CTIX permissions**",
+            "",
+            "The CTIX Open API credential must belong to a CTIX user that is allowed to view threat data."
+        ],
+        "entities": [],
+        "tags": [
+            "Cyware",
+            "CTIX",
+            "Threat Intelligence",
+            "Search"
+        ],
+        "support": {
+            "tier": "Partner",
+            "name": "Cyware",
+            "link": "https://cyware.com/contact-us"
+        },
+        "author": {
+            "name": "Cyware"
+        },
+        "releaseNotes": [
+            {
+                "version": "1.0.0",
+                "title": "Cyware Intel Exchange - Search Indicators",
+                "notes": [
+                    "Initial version"
+                ]
+            }
+        ],
+        "lastUpdateTime": "2026-11-12T00:00:00.000Z"
+    },
+    "parameters": {
+        "PlaybookName": {
+            "defaultValue": "CywareIntelExchange-SearchIndicators",
+            "type": "string",
+            "metadata": {
+                "description": "Name of the playbook (Logic App)."
+            }
+        },
+        "CTIXBaseURL": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
+            }
+        },
+        "KeyVaultName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+            }
+        },
+        "TenantId": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Microsoft Entra ID Tenant ID where the Key Vault is located. Found in Azure Portal → Microsoft Entra ID → Overview"
+            }
+        },
+        "WorkspaceName": {
+            "type": "string",
+            "minLength": 1,
+            "metadata": {
+                "description": "Name of the Microsoft Sentinel (Log Analytics) workspace. It must be in the same resource group and subscription that you deploy the playbook into. The playbook writes the search results to the CywareIntelExchangeIndicatorSearch_CL table of this workspace, which the Cyware Intel Exchange Actions workbook shows."
+            }
+        },
+        "WorkspaceLocation": {
+            "type": "string",
+            "defaultValue": "[resourceGroup()['location']]",
+            "metadata": {
+                "description": "Azure region of the Microsoft Sentinel workspace (for example eastus). The data collection rule for the search results table is created in this region. Defaults to the region of the resource group."
+            }
+        }
+    },
+    "variables": {
+        "KeyVaultConnectionName": "[concat('Keyvault-', parameters('PlaybookName'))]",
+        "WorkspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('WorkspaceName'))]",
+        "SearchDcrName": "[concat('CywareIntel-Search-', substring(uniqueString(variables('WorkspaceId')), 0, 8))]",
+        "SearchDcrId": "[resourceId('Microsoft.Insights/dataCollectionRules', variables('SearchDcrName'))]",
+        "MonitoringMetricsPublisher": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]",
+        "MonitorAudience": "[if(equals(environment().name, 'AzureUSGovernment'), 'https://monitor.azure.us', if(equals(environment().name, 'AzureChinaCloud'), 'https://monitor.azure.cn', 'https://monitor.azure.com'))]"
+    },
+    "resources": [
+        {
+            "type": "Microsoft.OperationalInsights/workspaces/tables",
+            "apiVersion": "2025-07-01",
+            "name": "[concat(parameters('WorkspaceName'), '/CywareIntelExchangeIndicatorSearch_CL')]",
+            "properties": {
+                "schema": {
+                    "name": "CywareIntelExchangeIndicatorSearch_CL",
+                    "columns": [
+                        {
+                            "name": "TimeGenerated",
+                            "type": "datetime"
+                        },
+                        {
+                            "name": "SearchId",
+                            "type": "string"
+                        },
+                        {
+                            "name": "RowType",
+                            "type": "string"
+                        },
+                        {
+                            "name": "Message",
+                            "type": "string"
+                        },
+                        {
+                            "name": "Query",
+                            "type": "string"
+                        },
+                        {
+                            "name": "TotalMatches",
+                            "type": "long"
+                        },
+                        {
+                            "name": "ReturnedCount",
+                            "type": "int"
+                        },
+                        {
+                            "name": "CtixId",
+                            "type": "string"
+                        },
+                        {
+                            "name": "Indicator",
+                            "type": "string"
+                        },
+                        {
+                            "name": "IocType",
+                            "type": "string"
+                        },
+                        {
+                            "name": "Confidence",
+                            "type": "int"
+                        },
+                        {
+                            "name": "Tlp",
+                            "type": "string"
+                        },
+                        {
+                            "name": "Severity",
+                            "type": "string"
+                        },
+                        {
+                            "name": "Tags",
+                            "type": "dynamic"
+                        },
+                        {
+                            "name": "Sources",
+                            "type": "dynamic"
+                        },
+                        {
+                            "name": "CtixCreated",
+                            "type": "datetime"
+                        },
+                        {
+                            "name": "CtixModified",
+                            "type": "datetime"
+                        },
+                        {
+                            "name": "ValidUntil",
+                            "type": "datetime"
+                        },
+                        {
+                            "name": "IsDeprecated",
+                            "type": "boolean"
+                        },
+                        {
+                            "name": "IsFalsePositive",
+                            "type": "boolean"
+                        },
+                        {
+                            "name": "IsAllowlisted",
+                            "type": "boolean"
+                        },
+                        {
+                            "name": "IsReviewed",
+                            "type": "boolean"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Insights/dataCollectionRules",
+            "apiVersion": "2024-03-11",
+            "name": "[variables('SearchDcrName')]",
+            "location": "[parameters('WorkspaceLocation')]",
+            "kind": "Direct",
+            "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('WorkspaceName'), 'CywareIntelExchangeIndicatorSearch_CL')]"
+            ],
+            "properties": {
+                "description": "Cyware Intel Exchange indicator search results, shown in the Cyware Intel Exchange Actions workbook.",
+                "streamDeclarations": {
+                    "Custom-CywareIntelExchangeIndicatorSearch": {
+                        "columns": [
+                            {
+                                "name": "TimeGenerated",
+                                "type": "datetime"
+                            },
+                            {
+                                "name": "SearchId",
+                                "type": "string"
+                            },
+                            {
+                                "name": "RowType",
+                                "type": "string"
+                            },
+                            {
+                                "name": "Message",
+                                "type": "string"
+                            },
+                            {
+                                "name": "Query",
+                                "type": "string"
+                            },
+                            {
+                                "name": "TotalMatches",
+                                "type": "long"
+                            },
+                            {
+                                "name": "ReturnedCount",
+                                "type": "int"
+                            },
+                            {
+                                "name": "CtixId",
+                                "type": "string"
+                            },
+                            {
+                                "name": "Indicator",
+                                "type": "string"
+                            },
+                            {
+                                "name": "IocType",
+                                "type": "string"
+                            },
+                            {
+                                "name": "Confidence",
+                                "type": "int"
+                            },
+                            {
+                                "name": "Tlp",
+                                "type": "string"
+                            },
+                            {
+                                "name": "Severity",
+                                "type": "string"
+                            },
+                            {
+                                "name": "Tags",
+                                "type": "dynamic"
+                            },
+                            {
+                                "name": "Sources",
+                                "type": "dynamic"
+                            },
+                            {
+                                "name": "CtixCreated",
+                                "type": "datetime"
+                            },
+                            {
+                                "name": "CtixModified",
+                                "type": "datetime"
+                            },
+                            {
+                                "name": "ValidUntil",
+                                "type": "datetime"
+                            },
+                            {
+                                "name": "IsDeprecated",
+                                "type": "boolean"
+                            },
+                            {
+                                "name": "IsFalsePositive",
+                                "type": "boolean"
+                            },
+                            {
+                                "name": "IsAllowlisted",
+                                "type": "boolean"
+                            },
+                            {
+                                "name": "IsReviewed",
+                                "type": "boolean"
+                            }
+                        ]
+                    }
+                },
+                "destinations": {
+                    "logAnalytics": [
+                        {
+                            "workspaceResourceId": "[variables('WorkspaceId')]",
+                            "name": "workspace"
+                        }
+                    ]
+                },
+                "dataFlows": [
+                    {
+                        "streams": [
+                            "Custom-CywareIntelExchangeIndicatorSearch"
+                        ],
+                        "destinations": [
+                            "workspace"
+                        ],
+                        "transformKql": "source",
+                        "outputStream": "Custom-CywareIntelExchangeIndicatorSearch_CL"
+                    }
+                ]
+            }
+        },
+        {
+            "type": "Microsoft.Web/connections",
+            "apiVersion": "2016-06-01",
+            "name": "[variables('KeyVaultConnectionName')]",
+            "location": "[resourceGroup().location]",
+            "kind": "V1",
+            "properties": {
+                "displayName": "[variables('KeyVaultConnectionName')]",
+                "customParameterValues": {},
+                "parameterValues": {
+                    "token:TenantId": "[parameters('TenantId')]",
+                    "token:grantType": "code",
+                    "vaultName": "[parameters('KeyVaultName')]"
+                },
+                "api": {
+                    "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/keyvault')]"
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Logic/workflows",
+            "apiVersion": "2017-07-01",
+            "name": "[parameters('PlaybookName')]",
+            "location": "[resourceGroup().location]",
+            "tags": {
+                "hidden-SentinelTemplateName": "CywareIntelExchangeSearchIndicators",
+                "hidden-SentinelTemplateVersion": "1.0.0"
+            },
+            "identity": {
+                "type": "SystemAssigned"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/connections', variables('KeyVaultConnectionName'))]",
+                "[variables('SearchDcrId')]"
+            ],
+            "properties": {
+                "state": "Enabled",
+                "definition": {
+                    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+                    "contentVersion": "1.0.0.0",
+                    "parameters": {
+                        "$connections": {
+                            "defaultValue": {},
+                            "type": "Object"
+                        },
+                        "SearchIngestionUrl": {
+                            "defaultValue": "",
+                            "type": "String"
+                        }
+                    },
+                    "triggers": {
+                        "manual": {
+                            "type": "Request",
+                            "kind": "Http",
+                            "inputs": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "iocTypes": {
+                                            "type": "string"
+                                        },
+                                        "tlps": {
+                                            "type": "string"
+                                        },
+                                        "tags": {
+                                            "type": "string"
+                                        },
+                                        "minConfidence": {
+                                            "type": "string"
+                                        },
+                                        "maxConfidence": {
+                                            "type": "string"
+                                        },
+                                        "dateField": {
+                                            "type": "string"
+                                        },
+                                        "fromDate": {
+                                            "type": "string"
+                                        },
+                                        "toDate": {
+                                            "type": "string"
+                                        },
+                                        "maxResults": {
+                                            "type": "string"
+                                        },
+                                        "sort": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "actions": {
+                        "Initialize_Variables": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "CTIXBaseUrl",
+                                        "type": "string",
+                                        "value": "[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                                    }
+                                ]
+                            },
+                            "runAfter": {}
+                        },
+                        "Process": {
+                            "type": "Scope",
+                            "actions": {
+                                "Compose_Types_Raw": {
+                                    "type": "Compose",
+                                    "inputs": "@split(replace(trim(string(coalesce(triggerBody()?['iocTypes'], ''))), ' ', ''), ',')",
+                                    "runAfter": {}
+                                },
+                                "Filter_Types": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@outputs('Compose_Types_Raw')",
+                                        "where": "@and(not(empty(item())), not(equals(item(), '*')))"
+                                    },
+                                    "runAfter": {
+                                        "Compose_Types_Raw": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Filter_Invalid_Types": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@body('Filter_Types')",
+                                        "where": "@not(contains(createArray('ipv4-addr', 'ipv6-addr', 'domain-name', 'url', 'email-addr', 'MD5', 'SHA-1', 'SHA-224', 'SHA-256', 'SHA-384', 'SHA-512', 'SHA3-256', 'SSDEEP', 'windows-registry-key', 'autonomous-system', 'mutex', 'user-account', 'file', 'directory', 'email-message', 'network-traffic', 'x509-certificate', 'mac-addr', 'software'), item()))"
+                                    },
+                                    "runAfter": {
+                                        "Filter_Types": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Tlps_Raw": {
+                                    "type": "Compose",
+                                    "inputs": "@split(replace(toUpper(trim(string(coalesce(triggerBody()?['tlps'], '')))), ' ', ''), ',')",
+                                    "runAfter": {
+                                        "Filter_Invalid_Types": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Filter_Tlps": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@outputs('Compose_Tlps_Raw')",
+                                        "where": "@and(not(empty(item())), not(equals(item(), '*')))"
+                                    },
+                                    "runAfter": {
+                                        "Compose_Tlps_Raw": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Filter_Invalid_Tlps": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@body('Filter_Tlps')",
+                                        "where": "@not(contains(createArray('CLEAR', 'WHITE', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED', 'NONE'), item()))"
+                                    },
+                                    "runAfter": {
+                                        "Filter_Tlps": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Tags_Raw": {
+                                    "type": "Compose",
+                                    "inputs": "@split(trim(string(coalesce(triggerBody()?['tags'], ''))), ',')",
+                                    "runAfter": {
+                                        "Filter_Invalid_Tlps": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Select_Tags_Trimmed": {
+                                    "type": "Select",
+                                    "inputs": {
+                                        "from": "@outputs('Compose_Tags_Raw')",
+                                        "select": "@trim(item())"
+                                    },
+                                    "runAfter": {
+                                        "Compose_Tags_Raw": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Filter_Tags": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@body('Select_Tags_Trimmed')",
+                                        "where": "@not(empty(item()))"
+                                    },
+                                    "runAfter": {
+                                        "Select_Tags_Trimmed": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Min_Confidence_Text": {
+                                    "type": "Compose",
+                                    "inputs": "@trim(string(coalesce(triggerBody()?['minConfidence'], '')))",
+                                    "runAfter": {
+                                        "Filter_Tags": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Max_Confidence_Text": {
+                                    "type": "Compose",
+                                    "inputs": "@trim(string(coalesce(triggerBody()?['maxConfidence'], '')))",
+                                    "runAfter": {
+                                        "Filter_Tags": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Max_Results_Text": {
+                                    "type": "Compose",
+                                    "inputs": "@trim(string(coalesce(triggerBody()?['maxResults'], '')))",
+                                    "runAfter": {
+                                        "Filter_Tags": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Date_Field": {
+                                    "type": "Compose",
+                                    "inputs": "@if(equals(toLower(trim(string(coalesce(triggerBody()?['dateField'], '')))), 'none'), '', toLower(trim(string(coalesce(triggerBody()?['dateField'], '')))))",
+                                    "runAfter": {
+                                        "Filter_Tags": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Sort": {
+                                    "type": "Compose",
+                                    "inputs": "@if(empty(trim(string(coalesce(triggerBody()?['sort'], '')))), '-ctix_modified', trim(string(triggerBody()?['sort'])))",
+                                    "runAfter": {
+                                        "Filter_Tags": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_From_Text": {
+                                    "type": "Compose",
+                                    "inputs": "@trim(string(coalesce(triggerBody()?['fromDate'], '')))",
+                                    "runAfter": {
+                                        "Filter_Tags": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_To_Text": {
+                                    "type": "Compose",
+                                    "inputs": "@trim(string(coalesce(triggerBody()?['toDate'], '')))",
+                                    "runAfter": {
+                                        "Filter_Tags": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Validate_Dates": {
+                                    "type": "Scope",
+                                    "actions": {
+                                        "Compose_From_Ticks": {
+                                            "type": "Compose",
+                                            "inputs": "@if(empty(outputs('Compose_From_Text')), 0, ticks(outputs('Compose_From_Text')))",
+                                            "runAfter": {}
+                                        },
+                                        "Compose_To_Ticks": {
+                                            "type": "Compose",
+                                            "inputs": "@if(empty(outputs('Compose_To_Text')), 0, ticks(outputs('Compose_To_Text')))",
+                                            "runAfter": {}
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Compose_From_Text": [
+                                            "Succeeded"
+                                        ],
+                                        "Compose_To_Text": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Error_Parts": {
+                                    "type": "Compose",
+                                    "inputs": "@createArray(if(empty(join(body('Filter_Invalid_Types'), ',')), '', concat('Not a supported indicator type: ', join(body('Filter_Invalid_Types'), ', '), '. ')), if(empty(join(body('Filter_Invalid_Tlps'), ',')), '', concat('Not a supported TLP: ', join(body('Filter_Invalid_Tlps'), ', '), '. ')), if(or(empty(outputs('Compose_Min_Confidence_Text')), and(greaterOrEquals(if(and(greater(length(outputs('Compose_Min_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Min_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Min_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Min_Confidence_Text')), -1), 0), lessOrEquals(if(and(greater(length(outputs('Compose_Min_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Min_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Min_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Min_Confidence_Text')), -1), 100))), '', 'Minimum confidence must be a whole number from 0 to 100. '), if(or(empty(outputs('Compose_Max_Confidence_Text')), and(greaterOrEquals(if(and(greater(length(outputs('Compose_Max_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Max_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Max_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Max_Confidence_Text')), -1), 0), lessOrEquals(if(and(greater(length(outputs('Compose_Max_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Max_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Max_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Max_Confidence_Text')), -1), 100))), '', 'Maximum confidence must be a whole number from 0 to 100. '), if(or(empty(outputs('Compose_Min_Confidence_Text')), empty(outputs('Compose_Max_Confidence_Text')), equals(if(and(greater(length(outputs('Compose_Min_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Min_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Min_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Min_Confidence_Text')), -1), -1), equals(if(and(greater(length(outputs('Compose_Max_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Max_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Max_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Max_Confidence_Text')), -1), -1), lessOrEquals(if(and(greater(length(outputs('Compose_Min_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Min_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Min_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Min_Confidence_Text')), -1), if(and(greater(length(outputs('Compose_Max_Confidence_Text')), 0), lessOrEquals(length(outputs('Compose_Max_Confidence_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Max_Confidence_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Max_Confidence_Text')), -1))), '', 'Minimum confidence is higher than maximum confidence. '), if(or(empty(outputs('Compose_Max_Results_Text')), and(greaterOrEquals(if(and(greater(length(outputs('Compose_Max_Results_Text')), 0), lessOrEquals(length(outputs('Compose_Max_Results_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Max_Results_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Max_Results_Text')), -1), 1), lessOrEquals(if(and(greater(length(outputs('Compose_Max_Results_Text')), 0), lessOrEquals(length(outputs('Compose_Max_Results_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Max_Results_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Max_Results_Text')), -1), 1000))), '', 'Maximum results must be a whole number from 1 to 1000. '), if(contains(createArray('-ctix_modified', 'ctix_modified', '-ctix_created', 'ctix_created', '-confidence_score', 'confidence_score'), outputs('Compose_Sort')), '', 'Not a supported sort order. '), if(contains(createArray('', 'created', 'modified'), outputs('Compose_Date_Field')), '', 'Date field must be created or modified. '), if(lessOrEquals(length(body('Filter_Tags')), 20), '', 'Enter up to 20 tags. '), if(equals(actions('Compose_From_Ticks')?['status'], 'Failed'), 'fromDate is not a valid ISO 8601 date-time, for example 2026-11-01T00:00:00Z. ', ''), if(equals(actions('Compose_To_Ticks')?['status'], 'Failed'), 'toDate is not a valid ISO 8601 date-time, for example 2026-11-01T00:00:00Z. ', ''))",
+                                    "runAfter": {
+                                        "Compose_Min_Confidence_Text": [
+                                            "Succeeded"
+                                        ],
+                                        "Compose_Max_Confidence_Text": [
+                                            "Succeeded"
+                                        ],
+                                        "Compose_Max_Results_Text": [
+                                            "Succeeded"
+                                        ],
+                                        "Compose_Date_Field": [
+                                            "Succeeded"
+                                        ],
+                                        "Compose_Sort": [
+                                            "Succeeded"
+                                        ],
+                                        "Compose_From_Text": [
+                                            "Succeeded"
+                                        ],
+                                        "Compose_To_Text": [
+                                            "Succeeded"
+                                        ],
+                                        "Validate_Dates": [
+                                            "Succeeded",
+                                            "Failed"
+                                        ]
+                                    }
+                                },
+                                "Filter_Errors": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@outputs('Compose_Error_Parts')",
+                                        "where": "@not(empty(item()))"
+                                    },
+                                    "runAfter": {
+                                        "Compose_Error_Parts": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Select_Type_Terms": {
+                                    "type": "Select",
+                                    "inputs": {
+                                        "from": "@body('Filter_Types')",
+                                        "select": "@concat('\"', item(), '\"')"
+                                    },
+                                    "runAfter": {
+                                        "Filter_Errors": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Select_Tlp_Terms": {
+                                    "type": "Select",
+                                    "inputs": {
+                                        "from": "@body('Filter_Tlps')",
+                                        "select": "@concat('\"', item(), '\"')"
+                                    },
+                                    "runAfter": {
+                                        "Select_Type_Terms": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Select_Tag_Terms": {
+                                    "type": "Select",
+                                    "inputs": {
+                                        "from": "@body('Filter_Tags')",
+                                        "select": "@concat('\"', replace(replace(item(), '\\', '\\\\'), '\"', '\\\"'), '\"')"
+                                    },
+                                    "runAfter": {
+                                        "Select_Tlp_Terms": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Cql_Terms": {
+                                    "type": "Compose",
+                                    "inputs": "@createArray('type = \"indicator\"', if(empty(body('Filter_Types')), '', concat('ioc_type IN (', join(body('Select_Type_Terms'), ','), ')')), if(empty(body('Filter_Tlps')), '', concat('tlp IN (', join(body('Select_Tlp_Terms'), ','), ')')), if(empty(outputs('Compose_Min_Confidence_Text')), '', concat('confidence_score >= ', outputs('Compose_Min_Confidence_Text'))), if(empty(outputs('Compose_Max_Confidence_Text')), '', concat('confidence_score <= ', outputs('Compose_Max_Confidence_Text'))), if(empty(body('Filter_Tags')), '', concat('tag IN (', join(body('Select_Tag_Terms'), ','), ')')), if(and(not(empty(outputs('Compose_Date_Field'))), not(empty(outputs('Compose_From_Text')))), concat(if(equals(outputs('Compose_Date_Field'), 'modified'), 'ctix_modified', 'ctix_created'), ' >= ', string(div(sub(ticks(outputs('Compose_From_Text')), 621355968000000000), 10000000))), ''), if(and(not(empty(outputs('Compose_Date_Field'))), not(empty(outputs('Compose_To_Text')))), concat(if(equals(outputs('Compose_Date_Field'), 'modified'), 'ctix_modified', 'ctix_created'), ' <= ', string(div(sub(ticks(outputs('Compose_To_Text')), 621355968000000000), 10000000))), ''))",
+                                    "runAfter": {
+                                        "Select_Tag_Terms": [
+                                            "Succeeded"
+                                        ],
+                                        "Validate_Dates": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Filter_Cql_Terms": {
+                                    "type": "Query",
+                                    "inputs": {
+                                        "from": "@outputs('Compose_Cql_Terms')",
+                                        "where": "@not(empty(item()))"
+                                    },
+                                    "runAfter": {
+                                        "Compose_Cql_Terms": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Cql": {
+                                    "type": "Compose",
+                                    "inputs": "@join(body('Filter_Cql_Terms'), ' AND ')",
+                                    "runAfter": {
+                                        "Filter_Cql_Terms": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Compose_Page_Size": {
+                                    "type": "Compose",
+                                    "inputs": "@if(equals(if(and(greater(length(outputs('Compose_Max_Results_Text')), 0), lessOrEquals(length(outputs('Compose_Max_Results_Text')), 4), equals(length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Compose_Max_Results_Text'), '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', '')), 0)), int(outputs('Compose_Max_Results_Text')), -1), -1), 100, int(outputs('Compose_Max_Results_Text')))",
+                                    "runAfter": {
+                                        "Compose_Cql": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
+                                "Condition_Inputs_Valid": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "equals": [
+                                                    "@length(body('Filter_Errors'))",
+                                                    0
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {},
+                                    "else": {
+                                        "actions": {
+                                            "Compose_Invalid_Row": {
+                                                "type": "Compose",
+                                                "inputs": [
+                                                    {
+                                                        "TimeGenerated": "@{utcNow()}",
+                                                        "SearchId": "@{workflow()?['run']?['name']}",
+                                                        "RowType": "Status",
+                                                        "Message": "@{trim(join(body('Filter_Errors'), ''))}",
+                                                        "Query": "",
+                                                        "TotalMatches": "@null",
+                                                        "ReturnedCount": "@null",
+                                                        "CtixId": "@null",
+                                                        "Indicator": "@null",
+                                                        "IocType": "@null",
+                                                        "Confidence": "@null",
+                                                        "Tlp": "@null",
+                                                        "Severity": "@null",
+                                                        "Tags": "@null",
+                                                        "Sources": "@null",
+                                                        "CtixCreated": "@null",
+                                                        "CtixModified": "@null",
+                                                        "ValidUntil": "@null",
+                                                        "IsDeprecated": "@null",
+                                                        "IsFalsePositive": "@null",
+                                                        "IsAllowlisted": "@null",
+                                                        "IsReviewed": "@null"
+                                                    }
+                                                ],
+                                                "runAfter": {}
+                                            },
+                                            "Write_Invalid_Inputs": {
+                                                "type": "Http",
+                                                "inputs": {
+                                                    "method": "POST",
+                                                    "uri": "@parameters('SearchIngestionUrl')",
+                                                    "headers": {
+                                                        "Content-Type": "application/json"
+                                                    },
+                                                    "body": "@outputs('Compose_Invalid_Row')",
+                                                    "authentication": {
+                                                        "type": "ManagedServiceIdentity",
+                                                        "audience": "[variables('MonitorAudience')]"
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Compose_Invalid_Row": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Response_Invalid_Inputs": {
+                                                "type": "Response",
+                                                "kind": "Http",
+                                                "inputs": {
+                                                    "statusCode": 400,
+                                                    "body": {
+                                                        "status": "Failed",
+                                                        "message": "@{trim(join(body('Filter_Errors'), ''))}"
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Write_Invalid_Inputs": [
+                                                        "Succeeded",
+                                                        "Failed",
+                                                        "TimedOut",
+                                                        "Skipped"
+                                                    ]
+                                                }
+                                            },
+                                            "Terminate_Invalid_Inputs": {
+                                                "type": "Terminate",
+                                                "inputs": {
+                                                    "runStatus": "Cancelled"
+                                                },
+                                                "runAfter": {
+                                                    "Response_Invalid_Inputs": [
+                                                        "Succeeded",
+                                                        "Failed",
+                                                        "Skipped"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Compose_Page_Size": [
+                                            "Succeeded",
+                                            "Skipped"
+                                        ]
+                                    }
+                                },
+                                "Get_CTIX_Access_ID": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Access-ID')}/value"
+                                    },
+                                    "runAfter": {
+                                        "Condition_Inputs_Valid": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Get_CTIX_Secret_Key": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Secret-Key')}/value"
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Access_ID": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Handle_Key_Vault_Error": {
+                                    "type": "Scope",
+                                    "actions": {
+                                        "Compose_Key_Vault_Error_Row": {
+                                            "type": "Compose",
+                                            "inputs": [
+                                                {
+                                                    "TimeGenerated": "@{utcNow()}",
+                                                    "SearchId": "@{workflow()?['run']?['name']}",
+                                                    "RowType": "Status",
+                                                    "Message": "[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
+                                                    "Query": "@{outputs('Compose_Cql')}",
+                                                    "TotalMatches": "@null",
+                                                    "ReturnedCount": "@null",
+                                                    "CtixId": "@null",
+                                                    "Indicator": "@null",
+                                                    "IocType": "@null",
+                                                    "Confidence": "@null",
+                                                    "Tlp": "@null",
+                                                    "Severity": "@null",
+                                                    "Tags": "@null",
+                                                    "Sources": "@null",
+                                                    "CtixCreated": "@null",
+                                                    "CtixModified": "@null",
+                                                    "ValidUntil": "@null",
+                                                    "IsDeprecated": "@null",
+                                                    "IsFalsePositive": "@null",
+                                                    "IsAllowlisted": "@null",
+                                                    "IsReviewed": "@null"
+                                                }
+                                            ],
+                                            "runAfter": {}
+                                        },
+                                        "Write_Key_Vault_Error": {
+                                            "type": "Http",
+                                            "inputs": {
+                                                "method": "POST",
+                                                "uri": "@parameters('SearchIngestionUrl')",
+                                                "headers": {
+                                                    "Content-Type": "application/json"
+                                                },
+                                                "body": "@outputs('Compose_Key_Vault_Error_Row')",
+                                                "authentication": {
+                                                    "type": "ManagedServiceIdentity",
+                                                    "audience": "[variables('MonitorAudience')]"
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Compose_Key_Vault_Error_Row": [
+                                                    "Succeeded"
+                                                ]
+                                            }
+                                        },
+                                        "Response_Key_Vault_Error": {
+                                            "type": "Response",
+                                            "kind": "Http",
+                                            "inputs": {
+                                                "statusCode": 500,
+                                                "body": {
+                                                    "status": "Failed",
+                                                    "message": "[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Write_Key_Vault_Error": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "TimedOut",
+                                                    "Skipped"
+                                                ]
+                                            }
+                                        },
+                                        "Terminate_Key_Vault_Error": {
+                                            "type": "Terminate",
+                                            "inputs": {
+                                                "runStatus": "Failed",
+                                                "runError": {
+                                                    "code": "KeyVaultSecretError",
+                                                    "message": "[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Response_Key_Vault_Error": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "Skipped"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Secret_Key": [
+                                            "Failed",
+                                            "TimedOut",
+                                            "Skipped"
+                                        ]
+                                    }
+                                },
+                                "Get_CTIX_OAuth_Token": {
+                                    "type": "Http",
+                                    "inputs": {
+                                        "method": "POST",
+                                        "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
+                                        "headers": {
+                                            "Content-Type": "application/x-www-form-urlencoded",
+                                            "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                        },
+                                        "body": "grant_type=client_credentials&client_id=@{encodeUriComponent(body('Get_CTIX_Access_ID')?['value'])}&client_secret=@{encodeUriComponent(body('Get_CTIX_Secret_Key')?['value'])}",
+                                        "retryPolicy": {
+                                            "type": "fixed",
+                                            "count": 2,
+                                            "interval": "PT10S"
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Secret_Key": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Condition_Token_Received": {
+                                    "type": "If",
+                                    "expression": {
+                                        "and": [
+                                            {
+                                                "equals": [
+                                                    "@outputs('Get_CTIX_OAuth_Token')?['statusCode']",
+                                                    200
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "actions": {
+                                        "Search_CTIX_Indicators": {
+                                            "type": "Http",
+                                            "inputs": {
+                                                "method": "POST",
+                                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/list/",
+                                                "queries": {
+                                                    "page": "1",
+                                                    "page_size": "@{outputs('Compose_Page_Size')}",
+                                                    "sort": "@{outputs('Compose_Sort')}"
+                                                },
+                                                "headers": {
+                                                    "Content-Type": "application/json",
+                                                    "Authorization": "Bearer @{body('Get_CTIX_OAuth_Token')?['access_token']}",
+                                                    "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
+                                                },
+                                                "body": {
+                                                    "query": "@{outputs('Compose_Cql')}"
+                                                },
+                                                "retryPolicy": {
+                                                    "type": "fixed",
+                                                    "count": 2,
+                                                    "interval": "PT10S"
+                                                }
+                                            },
+                                            "runAfter": {},
+                                            "runtimeConfiguration": {
+                                                "secureData": {
+                                                    "properties": [
+                                                        "inputs"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "Condition_Search_Succeeded": {
+                                            "type": "If",
+                                            "expression": {
+                                                "and": [
+                                                    {
+                                                        "equals": [
+                                                            "@outputs('Search_CTIX_Indicators')?['statusCode']",
+                                                            200
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "actions": {
+                                                "Compose_Total": {
+                                                    "type": "Compose",
+                                                    "inputs": "@coalesce(body('Search_CTIX_Indicators')?['total'], 0)",
+                                                    "runAfter": {}
+                                                },
+                                                "Compose_Results": {
+                                                    "type": "Compose",
+                                                    "inputs": "@coalesce(body('Search_CTIX_Indicators')?['results'], json('[]'))",
+                                                    "runAfter": {
+                                                        "Compose_Total": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                },
+                                                "Select_Result_Rows": {
+                                                    "type": "Select",
+                                                    "inputs": {
+                                                        "from": "@outputs('Compose_Results')",
+                                                        "select": {
+                                                            "TimeGenerated": "@{utcNow()}",
+                                                            "SearchId": "@{workflow()?['run']?['name']}",
+                                                            "RowType": "Result",
+                                                            "Message": "",
+                                                            "Query": "",
+                                                            "TotalMatches": "@null",
+                                                            "ReturnedCount": "@null",
+                                                            "CtixId": "@{item()?['id']}",
+                                                            "Indicator": "@{item()?['name']}",
+                                                            "IocType": "@{coalesce(item()?['ioc_type'], '')}",
+                                                            "Confidence": "@if(equals(string(item()?['confidence_score']), 'NA'), null, item()?['confidence_score'])",
+                                                            "Tlp": "@{coalesce(item()?['analyst_tlp'], item()?['tlp'], '')}",
+                                                            "Severity": "@{coalesce(item()?['severity'], '')}",
+                                                            "Tags": "@take(coalesce(item()?['tags'], json('[]')), 20)",
+                                                            "Sources": "@coalesce(item()?['sources'], json('[]'))",
+                                                            "CtixCreated": "@if(equals(item()?['ctix_created'], null), null, formatDateTime(addToTime('1970-01-01T00:00:00Z', int(item()?['ctix_created']), 'Second'), 'yyyy-MM-ddTHH:mm:ssZ'))",
+                                                            "CtixModified": "@if(equals(item()?['ctix_modified'], null), null, formatDateTime(addToTime('1970-01-01T00:00:00Z', int(item()?['ctix_modified']), 'Second'), 'yyyy-MM-ddTHH:mm:ssZ'))",
+                                                            "ValidUntil": "@if(equals(item()?['valid_until'], null), null, formatDateTime(addToTime('1970-01-01T00:00:00Z', int(item()?['valid_until']), 'Second'), 'yyyy-MM-ddTHH:mm:ssZ'))",
+                                                            "IsDeprecated": "@coalesce(item()?['is_deprecated'], false)",
+                                                            "IsFalsePositive": "@coalesce(item()?['is_false_positive'], false)",
+                                                            "IsAllowlisted": "@coalesce(item()?['is_whitelisted'], false)",
+                                                            "IsReviewed": "@coalesce(item()?['is_reviewed'], false)"
+                                                        }
+                                                    },
+                                                    "runAfter": {
+                                                        "Compose_Results": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                },
+                                                "For_each_Write_Chunk": {
+                                                    "type": "Foreach",
+                                                    "foreach": "@chunk(body('Select_Result_Rows'), 100)",
+                                                    "actions": {
+                                                        "Write_Result_Rows": {
+                                                            "type": "Http",
+                                                            "inputs": {
+                                                                "method": "POST",
+                                                                "uri": "@parameters('SearchIngestionUrl')",
+                                                                "headers": {
+                                                                    "Content-Type": "application/json"
+                                                                },
+                                                                "body": "@items('For_each_Write_Chunk')",
+                                                                "authentication": {
+                                                                    "type": "ManagedServiceIdentity",
+                                                                    "audience": "[variables('MonitorAudience')]"
+                                                                }
+                                                            },
+                                                            "runAfter": {}
+                                                        }
+                                                    },
+                                                    "runAfter": {
+                                                        "Select_Result_Rows": [
+                                                            "Succeeded"
+                                                        ]
+                                                    },
+                                                    "runtimeConfiguration": {
+                                                        "concurrency": {
+                                                            "repetitions": 1
+                                                        }
+                                                    }
+                                                },
+                                                "Compose_Status_Row": {
+                                                    "type": "Compose",
+                                                    "inputs": [
+                                                        {
+                                                            "TimeGenerated": "@{utcNow()}",
+                                                            "SearchId": "@{workflow()?['run']?['name']}",
+                                                            "RowType": "Status",
+                                                            "Message": "@{if(equals(length(outputs('Compose_Results')), 0), 'No indicators match the filters.', concat('Found ', string(outputs('Compose_Total')), ' matching indicator(s); showing ', string(length(outputs('Compose_Results'))), ', sorted by ', outputs('Compose_Sort'), '.'))}",
+                                                            "Query": "@{outputs('Compose_Cql')}",
+                                                            "TotalMatches": "@outputs('Compose_Total')",
+                                                            "ReturnedCount": "@length(outputs('Compose_Results'))",
+                                                            "CtixId": "@null",
+                                                            "Indicator": "@null",
+                                                            "IocType": "@null",
+                                                            "Confidence": "@null",
+                                                            "Tlp": "@null",
+                                                            "Severity": "@null",
+                                                            "Tags": "@null",
+                                                            "Sources": "@null",
+                                                            "CtixCreated": "@null",
+                                                            "CtixModified": "@null",
+                                                            "ValidUntil": "@null",
+                                                            "IsDeprecated": "@null",
+                                                            "IsFalsePositive": "@null",
+                                                            "IsAllowlisted": "@null",
+                                                            "IsReviewed": "@null"
+                                                        }
+                                                    ],
+                                                    "runAfter": {
+                                                        "For_each_Write_Chunk": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                },
+                                                "Write_Status_Row": {
+                                                    "type": "Http",
+                                                    "inputs": {
+                                                        "method": "POST",
+                                                        "uri": "@parameters('SearchIngestionUrl')",
+                                                        "headers": {
+                                                            "Content-Type": "application/json"
+                                                        },
+                                                        "body": "@outputs('Compose_Status_Row')",
+                                                        "authentication": {
+                                                            "type": "ManagedServiceIdentity",
+                                                            "audience": "[variables('MonitorAudience')]"
+                                                        }
+                                                    },
+                                                    "runAfter": {
+                                                        "Compose_Status_Row": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                },
+                                                "Response_Success": {
+                                                    "type": "Response",
+                                                    "kind": "Http",
+                                                    "inputs": {
+                                                        "statusCode": 200,
+                                                        "body": {
+                                                            "status": "Succeeded",
+                                                            "message": "@{if(equals(length(outputs('Compose_Results')), 0), 'No indicators match the filters.', concat('Found ', string(outputs('Compose_Total')), ' matching indicator(s); showing ', string(length(outputs('Compose_Results'))), ', sorted by ', outputs('Compose_Sort'), '.'))}",
+                                                            "query": "@{outputs('Compose_Cql')}"
+                                                        }
+                                                    },
+                                                    "runAfter": {
+                                                        "Write_Status_Row": [
+                                                            "Succeeded"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "else": {
+                                                "actions": {
+                                                    "Compose_Search_Failed_Row": {
+                                                        "type": "Compose",
+                                                        "inputs": [
+                                                            {
+                                                                "TimeGenerated": "@{utcNow()}",
+                                                                "SearchId": "@{workflow()?['run']?['name']}",
+                                                                "RowType": "Status",
+                                                                "Message": "@{concat('The CTIX search failed with HTTP ', string(coalesce(outputs('Search_CTIX_Indicators')?['statusCode'], 'no response')), '. ', if(equals(outputs('Search_CTIX_Indicators')?['statusCode'], 400), coalesce(body('Search_CTIX_Indicators')?['errors']?[0]?['message'], ''), ''))}",
+                                                                "Query": "@{outputs('Compose_Cql')}",
+                                                                "TotalMatches": "@null",
+                                                                "ReturnedCount": "@null",
+                                                                "CtixId": "@null",
+                                                                "Indicator": "@null",
+                                                                "IocType": "@null",
+                                                                "Confidence": "@null",
+                                                                "Tlp": "@null",
+                                                                "Severity": "@null",
+                                                                "Tags": "@null",
+                                                                "Sources": "@null",
+                                                                "CtixCreated": "@null",
+                                                                "CtixModified": "@null",
+                                                                "ValidUntil": "@null",
+                                                                "IsDeprecated": "@null",
+                                                                "IsFalsePositive": "@null",
+                                                                "IsAllowlisted": "@null",
+                                                                "IsReviewed": "@null"
+                                                            }
+                                                        ],
+                                                        "runAfter": {}
+                                                    },
+                                                    "Write_Search_Failed": {
+                                                        "type": "Http",
+                                                        "inputs": {
+                                                            "method": "POST",
+                                                            "uri": "@parameters('SearchIngestionUrl')",
+                                                            "headers": {
+                                                                "Content-Type": "application/json"
+                                                            },
+                                                            "body": "@outputs('Compose_Search_Failed_Row')",
+                                                            "authentication": {
+                                                                "type": "ManagedServiceIdentity",
+                                                                "audience": "[variables('MonitorAudience')]"
+                                                            }
+                                                        },
+                                                        "runAfter": {
+                                                            "Compose_Search_Failed_Row": [
+                                                                "Succeeded"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "Response_Search_Failed": {
+                                                        "type": "Response",
+                                                        "kind": "Http",
+                                                        "inputs": {
+                                                            "statusCode": 502,
+                                                            "body": {
+                                                                "status": "Failed",
+                                                                "message": "@{concat('The CTIX search failed with HTTP ', string(coalesce(outputs('Search_CTIX_Indicators')?['statusCode'], 'no response')), '. ', if(equals(outputs('Search_CTIX_Indicators')?['statusCode'], 400), coalesce(body('Search_CTIX_Indicators')?['errors']?[0]?['message'], ''), ''))}"
+                                                            }
+                                                        },
+                                                        "runAfter": {
+                                                            "Write_Search_Failed": [
+                                                                "Succeeded",
+                                                                "Failed",
+                                                                "TimedOut",
+                                                                "Skipped"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "Terminate_Search_Failed": {
+                                                        "type": "Terminate",
+                                                        "inputs": {
+                                                            "runStatus": "Failed",
+                                                            "runError": {
+                                                                "code": "CTIXSearchError",
+                                                                "message": "@{concat('The CTIX search failed with HTTP ', string(coalesce(outputs('Search_CTIX_Indicators')?['statusCode'], 'no response')), '. ', if(equals(outputs('Search_CTIX_Indicators')?['statusCode'], 400), coalesce(body('Search_CTIX_Indicators')?['errors']?[0]?['message'], ''), ''))}"
+                                                            }
+                                                        },
+                                                        "runAfter": {
+                                                            "Response_Search_Failed": [
+                                                                "Succeeded",
+                                                                "Failed",
+                                                                "Skipped"
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "runAfter": {
+                                                "Search_CTIX_Indicators": [
+                                                    "Succeeded",
+                                                    "Failed",
+                                                    "TimedOut"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "else": {
+                                        "actions": {
+                                            "Compose_Authentication_Failed_Row": {
+                                                "type": "Compose",
+                                                "inputs": [
+                                                    {
+                                                        "TimeGenerated": "@{utcNow()}",
+                                                        "SearchId": "@{workflow()?['run']?['name']}",
+                                                        "RowType": "Status",
+                                                        "Message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault.",
+                                                        "Query": "@{outputs('Compose_Cql')}",
+                                                        "TotalMatches": "@null",
+                                                        "ReturnedCount": "@null",
+                                                        "CtixId": "@null",
+                                                        "Indicator": "@null",
+                                                        "IocType": "@null",
+                                                        "Confidence": "@null",
+                                                        "Tlp": "@null",
+                                                        "Severity": "@null",
+                                                        "Tags": "@null",
+                                                        "Sources": "@null",
+                                                        "CtixCreated": "@null",
+                                                        "CtixModified": "@null",
+                                                        "ValidUntil": "@null",
+                                                        "IsDeprecated": "@null",
+                                                        "IsFalsePositive": "@null",
+                                                        "IsAllowlisted": "@null",
+                                                        "IsReviewed": "@null"
+                                                    }
+                                                ],
+                                                "runAfter": {}
+                                            },
+                                            "Write_Authentication_Failed": {
+                                                "type": "Http",
+                                                "inputs": {
+                                                    "method": "POST",
+                                                    "uri": "@parameters('SearchIngestionUrl')",
+                                                    "headers": {
+                                                        "Content-Type": "application/json"
+                                                    },
+                                                    "body": "@outputs('Compose_Authentication_Failed_Row')",
+                                                    "authentication": {
+                                                        "type": "ManagedServiceIdentity",
+                                                        "audience": "[variables('MonitorAudience')]"
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Compose_Authentication_Failed_Row": [
+                                                        "Succeeded"
+                                                    ]
+                                                }
+                                            },
+                                            "Response_Authentication_Failed": {
+                                                "type": "Response",
+                                                "kind": "Http",
+                                                "inputs": {
+                                                    "statusCode": 401,
+                                                    "body": {
+                                                        "status": "Failed",
+                                                        "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Write_Authentication_Failed": [
+                                                        "Succeeded",
+                                                        "Failed",
+                                                        "TimedOut",
+                                                        "Skipped"
+                                                    ]
+                                                }
+                                            },
+                                            "Terminate_Authentication_Failed": {
+                                                "type": "Terminate",
+                                                "inputs": {
+                                                    "runStatus": "Failed",
+                                                    "runError": {
+                                                        "code": "CTIXAuthenticationError",
+                                                        "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                                    }
+                                                },
+                                                "runAfter": {
+                                                    "Response_Authentication_Failed": [
+                                                        "Succeeded",
+                                                        "Failed",
+                                                        "Skipped"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_OAuth_Token": [
+                                            "Succeeded",
+                                            "Failed",
+                                            "TimedOut"
+                                        ]
+                                    }
+                                }
+                            },
+                            "runAfter": {
+                                "Initialize_Variables": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Filter_Failed_Actions": {
+                            "type": "Query",
+                            "inputs": {
+                                "from": "@result('Process')",
+                                "where": "@equals(item()?['status'], 'Failed')"
+                            },
+                            "runAfter": {
+                                "Process": [
+                                    "Failed",
+                                    "TimedOut"
+                                ]
+                            }
+                        },
+                        "Select_Failed_Action_Names": {
+                            "type": "Select",
+                            "inputs": {
+                                "from": "@body('Filter_Failed_Actions')",
+                                "select": "@item()?['name']"
+                            },
+                            "runAfter": {
+                                "Filter_Failed_Actions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        },
+                        "Respond_Failure": {
+                            "type": "Response",
+                            "kind": "Http",
+                            "inputs": {
+                                "statusCode": 500,
+                                "body": {
+                                    "status": "Failed",
+                                    "message": "@{concat('The playbook run failed at: ', join(body('Select_Failed_Action_Names'), ', '), '. Open the run history of this playbook for details.')}"
+                                }
+                            },
+                            "runAfter": {
+                                "Select_Failed_Action_Names": [
+                                    "Succeeded"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "parameters": {
+                    "$connections": {
+                        "value": {
+                            "keyvault": {
+                                "connectionId": "[resourceId('Microsoft.Web/connections', variables('KeyVaultConnectionName'))]",
+                                "connectionName": "[variables('KeyVaultConnectionName')]",
+                                "id": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', resourceGroup().location, '/managedApis/keyvault')]",
+                                "connectionProperties": {}
+                            }
+                        }
+                    },
+                    "SearchIngestionUrl": {
+                        "value": "[uri(reference(variables('SearchDcrId'), '2024-03-11').endpoints.logsIngestion, concat('/dataCollectionRules/', reference(variables('SearchDcrId'), '2024-03-11').immutableId, '/streams/Custom-CywareIntelExchangeIndicatorSearch?api-version=2023-01-01'))]"
+                    }
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Authorization/roleAssignments",
+            "apiVersion": "2022-04-01",
+            "name": "[guid(variables('SearchDcrId'), parameters('PlaybookName'), variables('MonitoringMetricsPublisher'))]",
+            "scope": "[variables('SearchDcrId')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
+                "[variables('SearchDcrId')]"
+            ],
+            "properties": {
+                "roleDefinitionId": "[variables('MonitoringMetricsPublisher')]",
+                "principalId": "[reference(resourceId('Microsoft.Logic/workflows', parameters('PlaybookName')), '2019-05-01', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal"
+            }
+        }
+    ],
+    "outputs": {}
+}

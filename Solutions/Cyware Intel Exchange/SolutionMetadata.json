@@ -1,0 +1,17 @@
+{
+	"publisherId": "cywarelabsinc1796721151700",
+	"offerId": "microsoft-sentinel-solution-cywarectix",
+	"firstPublishDate": "2026-11-18",
+	"lastPublishDate": "2026-11-18",
+	"providers": ["Cyware"],
+	"categories": {
+		"domains": ["Security - Threat Intelligence"],
+		"verticals": []
+	},
+	"support": {
+		"name": "Cyware",
+		"email": "support@cyware.com",
+		"tier": "Partner",
+		"link": "https://cyware.com/contact-us"
+	}
+}
