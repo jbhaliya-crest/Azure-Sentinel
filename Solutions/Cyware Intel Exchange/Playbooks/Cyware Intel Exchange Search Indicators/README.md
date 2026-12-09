@@ -8,6 +8,8 @@ Examples: all AMBER IP addresses with a score of 70 or more created in the last 
 
 The playbook only reads from CTIX; it does not change anything there.
 
+![Cyware Intel Exchange - Search Indicators](./Images/Cyware-Intel-Exchange-Search-Indicators.png)
+
 ### Inputs
 
 All inputs are optional. A filter that is empty is not applied; for `iocTypes` and `tlps`, `*` is ignored too.

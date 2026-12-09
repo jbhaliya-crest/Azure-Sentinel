@@ -6,6 +6,8 @@ This playbook runs on a schedule, every hour by default (you can change the inte
 
 The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID and Secret Key are read from Azure Key Vault at run time and are not shown in the run history.
 
+![Cyware Intel Exchange - Create Bulk IOCs from Microsoft Sentinel](./Images/Cyware-Intel-Exchange-Create-Bulk-IOCs.png)
+
 ### Which indicators are sent
 
 Each run covers the interval before its scheduled time (with the default 1 hour, the 10:00 run covers 09:00-10:00 UTC; with 6 hours, the 12:00 run covers 06:00-12:00 UTC), so consecutive runs neither overlap nor leave gaps. From that window, the playbook takes the latest version of each indicator and sends its value when the indicator:

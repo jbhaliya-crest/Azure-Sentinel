@@ -6,6 +6,8 @@ This playbook runs on a Microsoft Sentinel incident. It takes every IOC from the
 
 A value that is not in CTIX gets a comment that says so. The playbook only reads from CTIX; it does not create or change anything there.
 
+![Cyware Intel Exchange - Get Indicator Details](./Images/Cyware-Intel-Exchange-Get-Indicator-Details.png)
+
 ### Which entities are used
 
 Every incident entity that is an object in CTIX is looked up, and nothing is left out because of its value (private IP addresses are looked up too):

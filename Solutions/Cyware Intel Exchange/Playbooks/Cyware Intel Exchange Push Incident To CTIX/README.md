@@ -6,6 +6,8 @@ This playbook runs on a Microsoft Sentinel incident, started manually with **Run
 
 It uses the same format as **Cyware Intel Exchange - Push Microsoft Sentinel Alert to CTIX**, which pushes a single alert from the Cyware Intel Exchange Actions workbook: a confidence from the severity, the TLP and tags from the playbook parameters, CTIX's existing MITRE ATT&CK techniques and the same relationships. The difference is that it creates one CTIX incident for the whole Microsoft Sentinel incident, not one per alert.
 
+![Cyware Intel Exchange - Push Microsoft Sentinel Incident to CTIX](./Images/Cyware-Intel-Exchange-Push-Incident-To-CTIX.png)
+
 ### What is sent
 
 | From the incident and its alerts | STIX object |

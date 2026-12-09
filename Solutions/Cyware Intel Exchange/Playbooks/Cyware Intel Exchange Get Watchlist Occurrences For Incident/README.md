@@ -9,6 +9,8 @@ This playbook runs on a Microsoft Sentinel incident, started manually with **Run
 
 The playbook only reads from CTIX; it does not create or change anything there. To add a value to the watchlist, use **Add Indicator to CTIX Watchlist** in the Cyware Intel Exchange Actions workbook. To see every occurrence of a value, use **Get Watchlist Occurrences** in the same workbook.
 
+![Cyware Intel Exchange - Get Watchlist Occurrences for Incident](./Images/Cyware-Intel-Exchange-Get-Watchlist-Occurrences-For-Incident.png)
+
 ### Which entities are used
 
 The same entities as **Cyware Intel Exchange - Get Indicator Details**, because the CTIX watchlist can hold any value:

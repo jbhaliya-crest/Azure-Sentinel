@@ -10,6 +10,8 @@ The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The C
 
 > **Note:** The playbook adds the indicator **by type and value**, so it also works for an indicator that does not exist in Cyware Intel Exchange. CTIX creates the allowlist entry anyway. Only indicators that the Cyware Intel Exchange data connector ingested into Microsoft Sentinel (source `CywareIntelExchange`) are expired in Microsoft Sentinel. For a value that came from another threat intelligence feed, or that is not in Microsoft Sentinel at all, no Microsoft Sentinel indicator is changed (`sentinel.matched` is 0 in the response).
 
+![Cyware Intel Exchange - Add Indicator to Allowlist](./Images/Cyware-Intel-Exchange-Add-Indicator-To-Allowlist.png)
+
 ### Inputs
 
 | Input | Required | Description |

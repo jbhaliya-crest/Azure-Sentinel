@@ -6,6 +6,8 @@ This playbook adds a single indicator to Cyware Intel Exchange (CTIX) with a tit
 
 The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID and Secret Key are read from Azure Key Vault at run time and are not shown in the run history.
 
+![Cyware Intel Exchange - Add New Indicator](./Images/Cyware-Intel-Exchange-Add-New-Indicator.png)
+
 ### Inputs
 
 | Input | Required | Default | Description |

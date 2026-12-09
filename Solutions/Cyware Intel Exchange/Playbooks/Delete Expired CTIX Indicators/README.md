@@ -16,6 +16,8 @@ Each run ends with one of these results:
 
 > **Warning:** the playbook deletes expired indicators on every run, starting with the first scheduled run after deployment.
 
+![Cyware Intel Exchange - Delete Expired CTIX Indicators](./Images/Delete-Expired-CTIX-Indicators.png)
+
 ### Prerequisites
 
 1. Microsoft Sentinel is enabled on an existing Log Analytics workspace. Deploy the playbook into the **same resource group and subscription** as this workspace; the playbook looks for the workspace there.

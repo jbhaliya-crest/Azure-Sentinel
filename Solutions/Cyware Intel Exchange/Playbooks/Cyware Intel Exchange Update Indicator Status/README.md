@@ -8,6 +8,8 @@ The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The C
 
 > **Note:** This playbook works only on indicators that exist in Cyware Intel Exchange. It identifies the indicator by its CTIX object ID, or looks up the indicator value in CTIX. If the ID is not known to CTIX (for example one that was merged or removed in CTIX), CTIX rejects the action with "Object Does Not Exists" and the playbook run fails; if no CTIX indicator has the value (for example an indicator that only exists in Microsoft Sentinel from another threat intelligence feed), the run fails without changing anything. To act on an indicator that exists only in Microsoft Sentinel, first create it in CTIX with the *Add New Indicator* or *Create Bulk IOCs* playbook.
 
+![Cyware Intel Exchange - Update Indicator Status](./Images/Cyware-Intel-Exchange-Update-Indicator-Status.png)
+
 ### Actions
 
 The playbook supports the following eight actions of the CTIX API.

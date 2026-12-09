@@ -6,6 +6,8 @@ This playbook is triggered automatically by an automation rule when a Microsoft 
 
 The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID and Secret Key are read from Azure Key Vault at run time and are not shown in the run history.
 
+![Cyware Intel Exchange - Create Indicator from Incident](./Images/Cyware-Intel-Exchange-Create-Indicator-From-Incident.png)
+
 ### IOCs sent to CTIX
 
 | Microsoft Sentinel entity | Value | STIX pattern |
