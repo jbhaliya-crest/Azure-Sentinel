@@ -7,7 +7,7 @@
         "prerequisites": [
             "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
             "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-            "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+            "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
             "4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (Owner or User Access Administrator on the resource group)."
         ],
         "postDeployment": [
@@ -70,18 +70,11 @@
                 "description": "Name of the playbook (Logic App)."
             }
         },
-        "CTIXBaseURL": {
-            "type": "string",
-            "minLength": 1,
-            "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-            }
-        },
         "KeyVaultName": {
             "type": "string",
             "minLength": 1,
             "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
             }
         },
         "TenantId": {
@@ -443,7 +436,7 @@
                                     {
                                         "name": "CTIXBaseUrl",
                                         "type": "string",
-                                        "value": "[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                                        "value": ""
                                     }
                                 ]
                             },
@@ -910,6 +903,43 @@
                                         }
                                     }
                                 },
+                                "Get_CTIX_Base_URL": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Secret_Key": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Set_CTIX_Base_URL": {
+                                    "type": "SetVariable",
+                                    "inputs": {
+                                        "name": "CTIXBaseUrl",
+                                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Base_URL": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
                                 "Handle_Key_Vault_Error": {
                                     "type": "Scope",
                                     "actions": {
@@ -920,7 +950,7 @@
                                                     "TimeGenerated": "@{utcNow()}",
                                                     "SearchId": "@{workflow()?['run']?['name']}",
                                                     "RowType": "Status",
-                                                    "Message": "[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
+                                                    "Message": "[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
                                                     "Query": "@{outputs('Compose_Cql')}",
                                                     "TotalMatches": "@null",
                                                     "ReturnedCount": "@null",
@@ -970,7 +1000,7 @@
                                                 "statusCode": 500,
                                                 "body": {
                                                     "status": "Failed",
-                                                    "message": "[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                                    "message": "[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                                                 }
                                             },
                                             "runAfter": {
@@ -988,7 +1018,7 @@
                                                 "runStatus": "Failed",
                                                 "runError": {
                                                     "code": "KeyVaultSecretError",
-                                                    "message": "[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                                    "message": "[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                                                 }
                                             },
                                             "runAfter": {
@@ -1001,7 +1031,7 @@
                                         }
                                     },
                                     "runAfter": {
-                                        "Get_CTIX_Secret_Key": [
+                                        "Get_CTIX_Base_URL": [
                                             "Failed",
                                             "TimedOut",
                                             "Skipped"
@@ -1025,7 +1055,7 @@
                                         }
                                     },
                                     "runAfter": {
-                                        "Get_CTIX_Secret_Key": [
+                                        "Set_CTIX_Base_URL": [
                                             "Succeeded"
                                         ]
                                     },
@@ -1358,7 +1388,7 @@
                                                         "TimeGenerated": "@{utcNow()}",
                                                         "SearchId": "@{workflow()?['run']?['name']}",
                                                         "RowType": "Status",
-                                                        "Message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault.",
+                                                        "Message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault.",
                                                         "Query": "@{outputs('Compose_Cql')}",
                                                         "TotalMatches": "@null",
                                                         "ReturnedCount": "@null",
@@ -1408,7 +1438,7 @@
                                                     "statusCode": 401,
                                                     "body": {
                                                         "status": "Failed",
-                                                        "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                                        "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                                                     }
                                                 },
                                                 "runAfter": {
@@ -1426,7 +1456,7 @@
                                                     "runStatus": "Failed",
                                                     "runError": {
                                                         "code": "CTIXAuthenticationError",
-                                                        "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                                        "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                                                     }
                                                 },
                                                 "runAfter": {

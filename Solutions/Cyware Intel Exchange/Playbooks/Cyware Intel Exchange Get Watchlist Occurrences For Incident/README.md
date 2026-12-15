@@ -32,7 +32,7 @@ Duplicate values are handled once. A value matches a watchlist entry when it is 
 ### How it works
 
 1. It collects the values from the entities of the incident.
-2. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
+2. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
 3. **Watchlist:** it reads the whole CTIX watchlist once with `GET /ingestion/watchlist/?page=<n>&page_size=100`, page after page, because the API has no filter by value.
 4. **Occurrences:** for each value on the watchlist, `GET /ingestion/watchlist/<watchlist id>/feeds/?page=1&page_size=50`. CTIX returns the total number of occurrences and the newest occurrences first, so one call gives the latest 50.
 5. **Comments** are added to the incident (`/Incidents/Comment`) as long as the incident has fewer than 100 comments (the Microsoft Sentinel limit). The comment count is checked once, when the run starts, so a run on an incident that is close to the limit can still fail to add its last comments. IOC values and matched object names are written with zero-width spaces so Microsoft Sentinel does not turn them into links.
@@ -64,14 +64,13 @@ For a value on the watchlist:
 | Parameter | Default | Description |
 |---|---|---|
 | Playbook Name | CywareIntelExchange-WatchlistOccForIncident | Name of the playbook |
-| CTIX Base URL | | Base URL of the Open API, for example `https://yourtenant.cyware.com/ctixapi` |
-| Key Vault Name, Tenant Id | | Key Vault with the secrets `CTIX-Access-ID` and `CTIX-Secret-Key`, and its tenant |
+| Key Vault Name, Tenant Id | | Key Vault with the secrets `CTIX-Access-ID`, `CTIX-Secret-Key` and `CTIX-Base-URL`, and its tenant |
 
 ### Prerequisites
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 
 ### Deployment Instructions
 

@@ -32,7 +32,7 @@ The incident and the indicators get the tags of the **Default Tags** parameter (
 
 ### How it works
 
-1. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
+1. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
 2. It validates the alert ID (no quotes, backslashes or line breaks; HTTP 400 otherwise).
 3. It runs a KQL query on the workspace (`POST https://api.loganalytics.io/v1/workspaces/{workspace ID}/query`) with its managed identity. The query reads the latest version of the alert and builds the STIX objects. If the alert isn't found, the run is rejected with HTTP 400.
 4. For each technique, it looks up CTIX's existing attack pattern with `POST /ingestion/threat-data/list/` and the query `type IN ('attack-pattern') AND value = '<technique ID>'`, and uses its exact name, so CTIX links the incident to that technique instead of creating a new one. If none is found, the technique ID is used as the name.
@@ -50,7 +50,7 @@ The table has the columns `TimeGenerated`, `RunId`, `Playbook`, `Action`, `CtixI
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 4. In CTIX, create a custom STIX source and collection for the alerts (Administration → Integration Management → STIX Source). Default names: source **Microsoft Sentinel**, collection **Microsoft Sentinel Alerts**. If they don't exist, CTIX stores the data under the source **Import** and the collection **STIX2**.
 5. The Microsoft Sentinel workspace is in the same resource group as the playbook.
 6. The account that deploys the playbook needs permission to create role assignments (**Owner** or **User Access Administrator** on the resource group), because the playbook's managed identity is given the **Log Analytics Reader** role on the workspace and the **Monitoring Metrics Publisher** role on the data collection rule for the playbook results.
@@ -60,8 +60,7 @@ The table has the columns `TimeGenerated`, `RunId`, `Playbook`, `Action`, `CtixI
 1. To deploy the playbook, click the Deploy to Azure button. This launches the ARM template deployment wizard.
 2. Fill in the parameters:
    * **Playbook Name**: Name of the playbook (default: CywareIntelExchange-PushAlertToCTIX). Keep the default so the Cyware Intel Exchange Actions workbook selects it automatically.
-   * **CTIX Base URL**: Base URL of the Cyware Intel Exchange Open API, for example `https://yourtenant.cyware.com/ctixapi`.
-   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as the secrets `CTIX-Access-ID` and `CTIX-Secret-Key`.
+   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as the secrets `CTIX-Access-ID`, `CTIX-Secret-Key` and `CTIX-Base-URL`.
    * **Tenant Id**: Microsoft Entra ID tenant ID of the Key Vault (Azure Portal → Microsoft Entra ID → Overview).
    * **Workspace Name**: Name of the Microsoft Sentinel (Log Analytics) workspace. It must be in the same resource group as the playbook.
    * **Workspace Location**: Azure region of the Microsoft Sentinel workspace, for example `eastus` (default: the region of the resource group). The data collection rule for the playbook results is created in this region.

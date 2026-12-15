@@ -4,7 +4,7 @@
 
 This playbook is triggered automatically by an automation rule when a Microsoft Sentinel incident is created, or manually from an incident. It collects the IOCs of the incident and creates them as STIX indicators in Cyware Intel Exchange (CTIX) with the STIX bundle ingestion API (`/ingestion/ingestion-api/ingest_bundle/`). The indicator details come from the incident itself and from the playbook parameters, so the playbook works on any incident, whatever created it (an analytics rule, an alert, a threat intelligence match or a manual incident). The result is added to the incident as a comment.
 
-The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID and Secret Key are read from Azure Key Vault at run time and are not shown in the run history.
+The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID, Secret Key and Base URL are read from Azure Key Vault at run time and are not shown in the run history.
 
 ![Cyware Intel Exchange - Create Indicator from Incident](./Images/Cyware-Intel-Exchange-Create-Indicator-From-Incident.png)
 
@@ -28,7 +28,7 @@ Duplicate values are sent once. Incidents without any of these entities end with
 
 1. The playbook collects the IOCs from the incident entities (table above). If there are none, the run ends **Cancelled** without calling CTIX.
 2. It builds one STIX indicator per IOC from the incident and the playbook parameters (see *Values used for each IOC*). The IOCs are not looked up in any Microsoft Sentinel table.
-3. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth token (`POST /oauth2/token/`).
+3. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth token (`POST /oauth2/token/`).
 4. It finds the CTIX source and collection by exact name (case-insensitive):
    * `GET /conversion/feed-sources/` with query parameters `q=<source name>`, `page=1`, `page_size=100`.
    * `GET /conversion/feed-sources/collection/` with query parameters `source=<source id>`, `page=1`, `page_size=100`.
@@ -72,15 +72,14 @@ If an IOC already exists in CTIX (for example the playbook runs again, or a seco
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 
 ### Deployment Instructions
 
 1. To deploy the playbook, click the Deploy to Azure button. This launches the ARM template deployment wizard.
 2. Fill in the parameters:
    * **Playbook Name**: Name of the playbook (default: CywareIntelExchange-CreateIOCFromIncident).
-   * **CTIX Base URL**: Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed (e.g. https://yourtenant.cyware.com/ctixapi).
-   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named 'CTIX-Access-ID' and 'CTIX-Secret-Key'.
+   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named 'CTIX-Access-ID', 'CTIX-Secret-Key' and 'CTIX-Base-URL'.
    * **Tenant Id**: Microsoft Entra ID Tenant ID where the Key Vault is located (Azure Portal → Microsoft Entra ID → Overview).
    * **CTIX Source Name**: CTIX source for the created indicators (default: Microsoft Sentinel). It must exist in CTIX; otherwise the indicators are created under the Import source.
    * **CTIX Collection Name**: CTIX collection of that source (default: Microsoft Sentinel Incidents). If the source or the collection is not found, the indicators are created under the Import source in a collection with this name.

@@ -4,7 +4,7 @@
 
 This playbook runs on a schedule, every hour by default (you can change the interval when you deploy it). It queries the Microsoft Sentinel `ThreatIntelIndicators` table for indicators that were added or updated since the previous run by any source **other than Cyware Intel Exchange**, and pushes their values to Cyware Intel Exchange (CTIX) in batches of 1000 with the Bulk Lookup and Create API (`/ingestion/threat-data/bulk-lookup-and-create/?create=true`). CTIX detects the IOC type, creates only the valid IOCs that do not already exist, and skips invalid values, so no duplicates are created.
 
-The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID and Secret Key are read from Azure Key Vault at run time and are not shown in the run history.
+The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID, Secret Key and Base URL are read from Azure Key Vault at run time and are not shown in the run history.
 
 ![Cyware Intel Exchange - Create Bulk IOCs from Microsoft Sentinel](./Images/Cyware-Intel-Exchange-Create-Bulk-IOCs.png)
 
@@ -22,7 +22,7 @@ Duplicate values are sent once, and at most 100,000 values are sent per run.
 
 1. **Window:** the playbook sets the window to the configured interval before the scheduled time of the run (UTC). A manual **Run trigger** covers the interval before the click.
 2. **Query:** `POST /v1/workspaces/<workspace id>/query` on Log Analytics with the playbook's managed identity returns the values that meet the conditions above. If the query fails, the run ends **Failed**. If there are no values, the run ends successfully without calling CTIX.
-3. **Authentication:** it reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth token (`POST /oauth2/token/`).
+3. **Authentication:** it reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth token (`POST /oauth2/token/`).
 4. **Create:** it splits the values into batches of 1000 and sends each batch, one after the other, with `POST /ingestion/threat-data/bulk-lookup-and-create/` and query parameter `create=true`. A failed call is retried 3 times with an increasing delay (20 seconds up to 5 minutes).
 
    ```json
@@ -54,7 +54,7 @@ The playbook does not wait for CTIX to finish creating the indicators; CTIX crea
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 4. Deploy the playbook in the resource group and subscription of the Microsoft Sentinel workspace. The account that deploys it needs **Owner** or **User Access Administrator** on the resource group, because the deployment assigns a role to the playbook's managed identity.
 
 ### Deployment Instructions
@@ -62,8 +62,7 @@ The playbook does not wait for CTIX to finish creating the indicators; CTIX crea
 1. To deploy the playbook, click the Deploy to Azure button. This launches the ARM template deployment wizard.
 2. Fill in the parameters:
    * **Playbook Name**: Name of the playbook (default: CywareIntelExchange-CreateBulkIOCs).
-   * **CTIX Base URL**: Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed (e.g. https://yourtenant.cyware.com/ctixapi).
-   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named 'CTIX-Access-ID' and 'CTIX-Secret-Key'.
+   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named 'CTIX-Access-ID', 'CTIX-Secret-Key' and 'CTIX-Base-URL'.
    * **Tenant Id**: Microsoft Entra ID Tenant ID where the Key Vault is located.
    * **Workspace Name**: Name of the Microsoft Sentinel (Log Analytics) workspace, in the same resource group and subscription as the playbook.
    * **Interval Hours**: How often the playbook runs, in hours (whole number, 1-168; default: 1). Choose it together with how quickly you need new indicators in CTIX: a longer interval means larger batches per run (at most 100,000 values per run). The query looks back for the interval plus 2 hours (at least 24 hours), so intervals above 24 hours are fully covered.
@@ -72,7 +71,7 @@ The playbook does not wait for CTIX to finish creating the indicators; CTIX crea
    * **CTIX Description**: Description added to the created indicators (default: *Indicator collected from the Microsoft Sentinel ThreatIntelIndicators table.*)
    * **CTIXTLP**: TLP of the created indicators: CLEAR, GREEN, AMBER, AMBER+STRICT or RED (default: AMBER).
    * **CTIX Confidence**: Confidence score, 0-100 (default: 100).
-   * **CTIX Tags**: Comma-separated tags. The tag `created_from_sentinel` is always added.
+   * **CTIX Tags**: Comma-separated tags. Default: `created_from_sentinel`. The tag `created_from_sentinel` is always added.
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAzure%2FAzure-Sentinel%2Fmaster%2FSolutions%2FCyware%2520Intel%2520Exchange%2FPlaybooks%2FCyware%2520Intel%2520Exchange%2520Create%2520Bulk%2520IOCs%2Fazuredeploy.json) [![Deploy to Azure Gov](https://aka.ms/deploytoazuregovernbutton)](https://portal.azure.us/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAzure%2FAzure-Sentinel%2Fmaster%2FSolutions%2FCyware%2520Intel%2520Exchange%2FPlaybooks%2FCyware%2520Intel%2520Exchange%2520Create%2520Bulk%2520IOCs%2Fazuredeploy.json)
 

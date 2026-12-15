@@ -4,7 +4,7 @@
 
 This playbook adds a single indicator to Cyware Intel Exchange (CTIX) with a title, confidence, TLP, tags and deprecation period, using the CTIX Quick Add API (`/conversion/quick-intel/create-stix/`). It is triggered by an HTTP request, normally from the **Add Indicator** button of the *Add New Indicator* section in the Cyware Intel Exchange Actions workbook.
 
-The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID and Secret Key are read from Azure Key Vault at run time and are not shown in the run history.
+The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID, Secret Key and Base URL are read from Azure Key Vault at run time and are not shown in the run history.
 
 ![Cyware Intel Exchange - Add New Indicator](./Images/Cyware-Intel-Exchange-Add-New-Indicator.png)
 
@@ -44,7 +44,7 @@ The following types are **not** offered. CTIX rejects them in the `indicators` o
 ### How it works
 
 1. The playbook validates the inputs (type, value, confidence 0-100, TLP, days greater than 0).
-2. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth token (`POST /oauth2/token/`).
+2. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth token (`POST /oauth2/token/`).
 3. It creates the indicator with `POST /conversion/quick-intel/create-stix/` (bearer token). The tags are the entered tags plus `created_from_sentinel`, and `valid_until` is the number of days entered.
 4. It checks the result with `GET /conversion/quick-intel/receive-report/?task_id=<task id>` every 30 seconds, for up to 20 checks or 11 minutes.
 
@@ -71,7 +71,7 @@ The table has the columns `TimeGenerated`, `RunId`, `Playbook`, `Action`, `CtixI
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 4. Deploy this playbook into the same resource group and subscription as the Microsoft Sentinel workspace and note the workspace name.
 5. The account that deploys the playbook needs permission to create role assignments (**Owner** or **User Access Administrator** on the resource group), because the playbook's managed identity is given the **Monitoring Metrics Publisher** role on the data collection rule for the playbook results.
 
@@ -80,8 +80,7 @@ The table has the columns `TimeGenerated`, `RunId`, `Playbook`, `Action`, `CtixI
 1. To deploy the playbook, click the Deploy to Azure button. This launches the ARM template deployment wizard.
 2. Fill in the parameters:
    * **Playbook Name**: Name of the playbook (default: CywareIntelExchange-AddNewIndicator). Keep the default so the Cyware Intel Exchange Actions workbook selects it automatically.
-   * **CTIX Base URL**: Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed (e.g. https://yourtenant.cyware.com/ctixapi).
-   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named 'CTIX-Access-ID' and 'CTIX-Secret-Key'.
+   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named 'CTIX-Access-ID', 'CTIX-Secret-Key' and 'CTIX-Base-URL'.
    * **Tenant Id**: Microsoft Entra ID Tenant ID where the Key Vault is located (Azure Portal → Microsoft Entra ID → Overview).
    * **Workspace Name**: Name of the Microsoft Sentinel (Log Analytics) workspace, in the same resource group and subscription as the playbook.
    * **Workspace Location**: Azure region of the Microsoft Sentinel workspace, for example `eastus` (default: the region of the resource group). The data collection rule for the playbook results is created in this region.

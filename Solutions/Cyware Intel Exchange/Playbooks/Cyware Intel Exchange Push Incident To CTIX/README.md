@@ -27,7 +27,7 @@ Relationships: the incident is `related-to` each indicator, technique, host and 
 
 ### How it works
 
-1. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials).
+1. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials).
 2. One query on the workspace (Log Analytics API, with the playbook's managed identity) reads the incident from `SecurityIncident`, its alerts from `SecurityAlert`, and builds the STIX objects. If the incident is not in `SecurityIncident` yet (a very new incident), the run ends **Failed** with a comment; run it again a few minutes later.
 3. For each technique, `POST /ingestion/threat-data/list/` with `type IN ('attack-pattern') AND value = '<technique ID>'` returns CTIX's existing attack pattern, whose name is used.
 4. `POST /ingestion/threat-data/list/` with `type IN ('incident') AND value = '<CTIX incident name>'` checks whether the CTIX incident already exists, so the comment can say it was updated. If this lookup fails, the push goes on and the comment uses the normal text.
@@ -56,8 +56,7 @@ If the push fails, the comment gives the failed step and the reason, and the run
 | Parameter | Default | Description |
 |---|---|---|
 | Playbook Name | CywareIntelExchange-PushIncidentToCTIX | Name of the playbook |
-| CTIX Base URL | | Base URL of the Open API, for example `https://yourtenant.cyware.com/ctixapi` |
-| Key Vault Name, Tenant Id | | Key Vault with the secrets `CTIX-Access-ID` and `CTIX-Secret-Key`, and its tenant |
+| Key Vault Name, Tenant Id | | Key Vault with the secrets `CTIX-Access-ID`, `CTIX-Secret-Key` and `CTIX-Base-URL`, and its tenant |
 | Workspace Name | | Microsoft Sentinel (Log Analytics) workspace, in the same resource group as the playbook |
 | CTIX Source Name | Microsoft Sentinel | CTIX source the incident is stored under |
 | CTIX Collection Name | Microsoft Sentinel Incidents | CTIX collection the incident is stored in |
@@ -70,7 +69,7 @@ Create the CTIX source and collection in CTIX first, with exactly these names. I
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 4. The CTIX Open API credential must belong to a CTIX user that is allowed to create intel (ingest STIX bundles).
 5. The Microsoft Sentinel workspace is in the same resource group as the playbook.
 6. The account that deploys the playbook needs **Owner** or **User Access Administrator** on the resource group: the deployment assigns roles to the playbook's managed identity.

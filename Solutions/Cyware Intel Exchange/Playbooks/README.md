@@ -27,9 +27,9 @@ Each playbook's README describes its inputs, prerequisites, deployment parameter
 
 ## Authentication
 
-The CTIX Access ID and Secret Key are stored in Azure Key Vault. At the start of each run, the playbook:
+The CTIX Access ID, Secret Key and Base URL are stored in Azure Key Vault. At the start of each run, the playbook:
 
-1. Reads both secrets through its Key Vault API connection.
+1. Reads the three secrets through its Key Vault API connection.
 2. Exchanges them for a CTIX OAuth 2.0 access token with `POST {CTIX base URL}/oauth2/token/` (client credentials).
 3. Sends `Authorization: Bearer <token>` on its CTIX API calls.
 
@@ -43,12 +43,13 @@ The secret and token steps have secure inputs and outputs, so the credentials an
 2. Make sure your account can create secrets in it:
    - **Azure RBAC vault:** the **Key Vault Secrets Officer** role on the vault.
    - **Access policy vault:** an access policy with **Set**, **Get** and **List** on secrets.
-3. Go to **Key vault > Objects > Secrets > Generate/Import** and create two secrets with **exactly** these names:
+3. Go to **Key vault > Objects > Secrets > Generate/Import** and create three secrets with **exactly** these names:
 
    | Secret name | Value |
    |---|---|
    | `CTIX-Access-ID` | CTIX Open API Access ID |
    | `CTIX-Secret-Key` | CTIX Open API Secret Key |
+   | `CTIX-Base-URL` | CTIX Open API base URL, for example `https://<tenant>.cyware.com/ctixapi` |
 
 
 ## Deployment
@@ -58,7 +59,6 @@ Deploy each playbook's `azuredeploy.json`. The workbook playbooks take these par
 | Parameter | Description |
 |---|---|
 | PlaybookName | Name of the Logic App. Keep the default so the workbook selects it automatically. |
-| CTIXBaseURL | CTIX Open API base URL, for example `https://<tenant>.cyware.com/ctixapi` |
 | KeyVaultName | Name of the Key Vault that holds the CTIX secrets |
 | TenantId | Microsoft Entra ID tenant of the Key Vault (Azure Portal → Microsoft Entra ID → Overview). |
 | WorkspaceName | Microsoft Sentinel (Log Analytics) workspace, in the same resource group as the playbook. |

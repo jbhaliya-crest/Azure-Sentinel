@@ -7,7 +7,7 @@
         "prerequisites": [
             "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
             "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-            "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+            "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
             "4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (Owner or User Access Administrator on the resource group)."
         ],
         "postDeployment": [
@@ -71,18 +71,11 @@
                 "description": "Name of the playbook (Logic App)."
             }
         },
-        "CTIXBaseURL": {
-            "type": "string",
-            "minLength": 1,
-            "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-            }
-        },
         "KeyVaultName": {
             "type": "string",
             "minLength": 1,
             "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
             }
         },
         "TenantId": {
@@ -370,10 +363,6 @@
                             "type": "Object",
                             "defaultValue": {}
                         },
-                        "BaseUrl": {
-                            "type": "String",
-                            "defaultValue": ""
-                        },
                         "IngestionUrl": {
                             "type": "String",
                             "defaultValue": ""
@@ -403,6 +392,19 @@
                         }
                     },
                     "actions": {
+                        "Initialize_CTIXBaseUrl": {
+                            "type": "InitializeVariable",
+                            "inputs": {
+                                "variables": [
+                                    {
+                                        "name": "CTIXBaseUrl",
+                                        "type": "string",
+                                        "value": ""
+                                    }
+                                ]
+                            },
+                            "runAfter": {}
+                        },
                         "Initialize_Page": {
                             "type": "InitializeVariable",
                             "inputs": {
@@ -414,7 +416,11 @@
                                     }
                                 ]
                             },
-                            "runAfter": {}
+                            "runAfter": {
+                                "Initialize_CTIXBaseUrl": [
+                                    "Succeeded"
+                                ]
+                            }
                         },
                         "Process": {
                             "type": "Scope",
@@ -461,11 +467,48 @@
                                         }
                                     }
                                 },
+                                "Get_CTIX_Base_URL": {
+                                    "type": "ApiConnection",
+                                    "inputs": {
+                                        "host": {
+                                            "connection": {
+                                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                                            }
+                                        },
+                                        "method": "get",
+                                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Secret_Key": [
+                                            "Succeeded"
+                                        ]
+                                    },
+                                    "runtimeConfiguration": {
+                                        "secureData": {
+                                            "properties": [
+                                                "inputs",
+                                                "outputs"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "Set_CTIX_Base_URL": {
+                                    "type": "SetVariable",
+                                    "inputs": {
+                                        "name": "CTIXBaseUrl",
+                                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                                    },
+                                    "runAfter": {
+                                        "Get_CTIX_Base_URL": [
+                                            "Succeeded"
+                                        ]
+                                    }
+                                },
                                 "Get_CTIX_access_token": {
                                     "type": "Http",
                                     "inputs": {
                                         "method": "POST",
-                                        "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                                        "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                                         "headers": {
                                             "Content-Type": "application/x-www-form-urlencoded",
                                             "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -476,7 +519,7 @@
                                         "Get_CTIX_Access_ID": [
                                             "Succeeded"
                                         ],
-                                        "Get_CTIX_Secret_Key": [
+                                        "Set_CTIX_Base_URL": [
                                             "Succeeded"
                                         ]
                                     },
@@ -501,7 +544,7 @@
                                             "type": "Http",
                                             "inputs": {
                                                 "method": "GET",
-                                                "uri": "@{parameters('BaseUrl')}/ingestion/watchlist/",
+                                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/watchlist/",
                                                 "headers": {
                                                     "Content-Type": "application/json",
                                                     "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -615,7 +658,7 @@
                                                     "type": "Http",
                                                     "inputs": {
                                                         "method": "GET",
-                                                        "uri": "@{parameters('BaseUrl')}/ingestion/watchlist/@{variables('WatchlistId')}/feeds/",
+                                                        "uri": "@{variables('CTIXBaseUrl')}/ingestion/watchlist/@{variables('WatchlistId')}/feeds/",
                                                         "headers": {
                                                             "Content-Type": "application/json",
                                                             "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -877,7 +920,7 @@
                                             "type": "Http",
                                             "inputs": {
                                                 "method": "GET",
-                                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(trim(string(triggerBody()?['value'])))}/basic/",
+                                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(trim(string(triggerBody()?['value'])))}/basic/",
                                                 "headers": {
                                                     "Content-Type": "application/json",
                                                     "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -1104,9 +1147,6 @@
                                 "connectionProperties": {}
                             }
                         }
-                    },
-                    "BaseUrl": {
-                        "value": "[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
                     },
                     "IngestionUrl": {
                         "value": "[reference(resourceId('Microsoft.Resources/deployments', variables('ResultsTableDeploymentName')), '2025-04-01').outputs.ingestionUrl.value]"

@@ -29,7 +29,7 @@ Duplicate values are handled once. The playbook handles every value of the incid
 ### How it works
 
 1. It collects the values from the entities of the incident. With no values, the run ends **Cancelled**.
-2. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
+2. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
 3. **Indicator lookup:** one call for all values: `POST /ingestion/openapi/bulk-lookup/indicator/?enrichment_data=true&page_size=100` with `{"value": ["..."]}`. CTIX matches the values case-insensitively and returns the indicators it has, with the latest enrichment results. The `page_size` query parameter is needed: without it CTIX returns only 10 results. The lookup finds IP addresses, domains, URLs, emails, hashes, autonomous systems and registry keys. It does not find file names, accounts or other values that CTIX cannot recognize from the text alone.
 4. **Object search:** the values the lookup did not return are searched in groups of 20 with `POST /ingestion/threat-data/list/?page=1&page_size=100` and the query `value = "<value 1>" OR value = "<value 2>" ...`. It matches the whole value exactly, ignoring case, and finds every object type. It returns the core details but no enrichment results. If it returns both an indicator and an observable for a value, the indicator is used.
 5. **Relations:** for each value found in CTIX, `GET /ingestion/threat-data/<object type>/<id>/relations/?page=1&page_size=50` returns the total number of relations and the first 50, as on the object's **Relations** tab in CTIX.
@@ -62,14 +62,13 @@ Under the table, the comment shows the relations of the value, like the **Relati
 | Parameter | Default | Description |
 |---|---|---|
 | Playbook Name | CywareIntelExchange-GetIndicatorDetails | Name of the playbook |
-| CTIX Base URL | | Base URL of the Open API, for example `https://yourtenant.cyware.com/ctixapi` |
-| Key Vault Name, Tenant Id | | Key Vault with the secrets `CTIX-Access-ID` and `CTIX-Secret-Key`, and its tenant |
+| Key Vault Name, Tenant Id | | Key Vault with the secrets `CTIX-Access-ID`, `CTIX-Secret-Key` and `CTIX-Base-URL`, and its tenant |
 
 ### Prerequisites
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 
 ### Deployment Instructions
 

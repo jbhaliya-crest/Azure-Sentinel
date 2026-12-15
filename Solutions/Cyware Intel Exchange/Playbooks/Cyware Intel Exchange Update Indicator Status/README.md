@@ -4,7 +4,7 @@
 
 This playbook performs an action on an indicator in Cyware Intel Exchange (CTIX) with the Perform Action on Threat Data Object API (`POST /ingestion/threat-data/action/{action_type}/`), so the indicator status in CTIX follows the investigation outcome in Microsoft Sentinel. It is triggered by an HTTP request, normally from the *Update Indicator Status* section in the Cyware Intel Exchange Actions workbook. Each run acts on one indicator, given by its CTIX ID, or on every CTIX indicator with a given value.
 
-The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID and Secret Key are read from Azure Key Vault at run time and are not shown in the run history.
+The playbook authenticates with CTIX using OAuth 2.0 (client credentials). The CTIX Open API Access ID, Secret Key and Base URL are read from Azure Key Vault at run time and are not shown in the run history.
 
 > **Note:** This playbook works only on indicators that exist in Cyware Intel Exchange. It identifies the indicator by its CTIX object ID, or looks up the indicator value in CTIX. If the ID is not known to CTIX (for example one that was merged or removed in CTIX), CTIX rejects the action with "Object Does Not Exists" and the playbook run fails; if no CTIX indicator has the value (for example an indicator that only exists in Microsoft Sentinel from another threat intelligence feed), the run fails without changing anything. To act on an indicator that exists only in Microsoft Sentinel, first create it in CTIX with the *Add New Indicator* or *Create Bulk IOCs* playbook.
 
@@ -41,7 +41,7 @@ Invalid inputs are rejected with HTTP 400 and the reason, without calling CTIX, 
 ### How it works
 
 1. The playbook validates the inputs: the action must be one of the supported actions, `ctixId` is required, and for `un_deprecate` the number of days must be greater than 0.
-2. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth token (`POST /oauth2/token/`, form body `grant_type=client_credentials&client_id=...&client_secret=...`).
+2. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth token (`POST /oauth2/token/`, form body `grant_type=client_credentials&client_id=...&client_secret=...`).
 3. If `ctixId` is not a CTIX ID, it looks up the value with `POST /ingestion/openapi/bulk-lookup/indicator/` and keeps the IDs of the indicators with exactly that value (ignoring case).
 4. For each CTIX ID, one at a time, it performs the action with `POST /ingestion/threat-data/action/{action}/` (bearer token, no query parameters). Each call is retried twice, 10 seconds apart.
 5. For the `whitelist` action only, after CTIX accepted it for every indicator, the playbook expires the indicator in Microsoft Sentinel, the same way as the *Add Indicator to Allowlist* playbook:
@@ -77,7 +77,7 @@ The table has the columns `TimeGenerated`, `RunId`, `Playbook`, `Action`, `CtixI
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 4. Deploy this playbook into the same resource group and subscription as the Microsoft Sentinel workspace and note the workspace name.
 5. The account that deploys the playbook needs permission to create role assignments (**Owner** or **User Access Administrator** on the resource group), because the playbook's managed identity is given the **Microsoft Sentinel Contributor** role on the workspace and the **Monitoring Metrics Publisher** role on the data collection rule for the playbook results.
 
@@ -86,8 +86,7 @@ The table has the columns `TimeGenerated`, `RunId`, `Playbook`, `Action`, `CtixI
 1. To deploy the playbook, click the Deploy to Azure button. This launches the ARM template deployment wizard.
 2. Fill in the parameters:
    * **Playbook Name**: Name of the playbook (default: CywareIntelExchange-UpdateIndicatorStatus). Keep the default so the Cyware Intel Exchange Actions workbook selects it automatically.
-   * **CTIX Base URL**: Base URL of the Cyware Intel Exchange Open API, for example `https://yourtenant.cyware.com/ctixapi`.
-   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as the secrets `CTIX-Access-ID` and `CTIX-Secret-Key`.
+   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as the secrets `CTIX-Access-ID`, `CTIX-Secret-Key` and `CTIX-Base-URL`.
    * **Tenant Id**: Microsoft Entra ID tenant ID of the Key Vault (Azure Portal → Microsoft Entra ID → Overview).
    * **Workspace Name**: Name of the Microsoft Sentinel (Log Analytics) workspace, in the same resource group and subscription as the playbook.
    * **Workspace Location**: Azure region of the Microsoft Sentinel workspace, for example `eastus` (default: the region of the resource group). The data collection rule for the playbook results is created in this region.

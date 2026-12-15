@@ -12247,7 +12247,7 @@
   },
   {
     "workbookKey": "CywareIntelExchange_Overview",
-    "logoFileName": "cyware-logo.svg",
+    "logoFileName": "cyware-intel-exchange-logo.svg",
     "description": "Gain insights into Cyware Intel Exchange threat intelligence ingested into Microsoft Sentinel: indicator volumes, types, scores, TLP and status, and correlation of CTIX indicators with your data sources.",
     "dataTypesDependencies": [
       "ThreatIntelIndicators"
@@ -12269,7 +12269,7 @@
   },
   {
     "workbookKey": "CywareIntelExchange_Actions",
-    "logoFileName": "cyware-logo.svg",
+    "logoFileName": "cyware-intel-exchange-logo.svg",
     "description": "Take action on Cyware Intel Exchange indicators from Microsoft Sentinel: look up, search and enrich indicators, update status and scores, add tags, notes and allowlist entries, manage the CTIX watchlist and review playbook results.",
     "dataTypesDependencies": [
       "ThreatIntelIndicators",

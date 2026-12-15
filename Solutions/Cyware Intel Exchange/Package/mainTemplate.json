@@ -991,17 +991,17 @@
                   "aggregationKind": "AlertPerResult"
                 },
                 "customDetails": {
-                  "CtixObject": "CtixId",
-                  "CtixScore": "CtixScore",
-                  "Sources": "Sources",
-                  "Tlp": "Tlp",
                   "PreviousClearedAs": "PreviousClearedAs",
+                  "Tlp": "Tlp",
+                  "CtixObject": "CtixId",
+                  "Sources": "Sources",
                   "Tags": "Tags",
+                  "CtixScore": "CtixScore",
                   "IndicatorType": "IndicatorType"
                 },
                 "alertDetailsOverride": {
-                  "alertDescriptionFormat": "The indicator {{Indicator}} was {{PreviousClearedAs}} in CTIX and is active again, with CTIX score {{CtixScore}}.",
-                  "alertDisplayNameFormat": "Cyware Intel Exchange: cleared indicator {{Indicator}} is active again"
+                  "alertDisplayNameFormat": "Cyware Intel Exchange: cleared indicator {{Indicator}} is active again",
+                  "alertDescriptionFormat": "The indicator {{Indicator}} was {{PreviousClearedAs}} in CTIX and is active again, with CTIX score {{CtixScore}}."
                 }
               }
             },
@@ -1142,18 +1142,18 @@
                   "aggregationKind": "AlertPerResult"
                 },
                 "customDetails": {
-                  "CtixObject": "CtixId",
-                  "CtixScore": "CtixScore",
-                  "Sources": "Sources",
-                  "Tlp": "Tlp",
-                  "PreviousScore": "PreviousScore",
-                  "IndicatorType": "IndicatorType",
                   "ClearedAs": "ClearedAs",
-                  "Tags": "Tags"
+                  "CtixObject": "CtixId",
+                  "Tlp": "Tlp",
+                  "Sources": "Sources",
+                  "Tags": "Tags",
+                  "CtixScore": "CtixScore",
+                  "IndicatorType": "IndicatorType",
+                  "PreviousScore": "PreviousScore"
                 },
                 "alertDetailsOverride": {
-                  "alertDescriptionFormat": "The indicator {{Indicator}}, previously CTIX score {{PreviousScore}}, is now {{ClearedAs}} in CTIX.",
-                  "alertDisplayNameFormat": "Cyware Intel Exchange: high-risk indicator {{Indicator}} cleared ({{ClearedAs}})"
+                  "alertDisplayNameFormat": "Cyware Intel Exchange: high-risk indicator {{Indicator}} cleared ({{ClearedAs}})",
+                  "alertDescriptionFormat": "The indicator {{Indicator}}, previously CTIX score {{PreviousScore}}, is now {{ClearedAs}} in CTIX."
                 }
               }
             },
@@ -1253,12 +1253,12 @@
                 },
                 "customDetails": {
                   "Examples": "Examples",
-                  "DailyAverage": "DailyAverage",
-                  "NewHighRiskCount": "NewHighRiskCount"
+                  "NewHighRiskCount": "NewHighRiskCount",
+                  "DailyAverage": "DailyAverage"
                 },
                 "alertDetailsOverride": {
-                  "alertDescriptionFormat": "{{NewHighRiskCount}} new high-risk indicators arrived from CTIX in the last day, against an average of {{DailyAverage}} per day over the previous 7 days.",
-                  "alertDisplayNameFormat": "Cyware Intel Exchange: spike in new high-risk indicators ({{NewHighRiskCount}} in the last day)"
+                  "alertDisplayNameFormat": "Cyware Intel Exchange: spike in new high-risk indicators ({{NewHighRiskCount}} in the last day)",
+                  "alertDescriptionFormat": "{{NewHighRiskCount}} new high-risk indicators arrived from CTIX in the last day, against an average of {{DailyAverage}} per day over the previous 7 days."
                 }
               }
             },
@@ -1400,16 +1400,16 @@
                 },
                 "customDetails": {
                   "CtixObject": "CtixId",
-                  "CtixScore": "CtixScore",
-                  "Sources": "Sources",
                   "Tlp": "Tlp",
-                  "PreviousScore": "PreviousScore",
+                  "Sources": "Sources",
+                  "Tags": "Tags",
+                  "CtixScore": "CtixScore",
                   "IndicatorType": "IndicatorType",
-                  "Tags": "Tags"
+                  "PreviousScore": "PreviousScore"
                 },
                 "alertDetailsOverride": {
-                  "alertDescriptionFormat": "The CTIX score of the indicator {{Indicator}} rose from {{PreviousScore}} to {{CtixScore}}.",
-                  "alertDisplayNameFormat": "Cyware Intel Exchange: indicator {{Indicator}} rescored to {{CtixScore}}"
+                  "alertDisplayNameFormat": "Cyware Intel Exchange: indicator {{Indicator}} rescored to {{CtixScore}}",
+                  "alertDescriptionFormat": "The CTIX score of the indicator {{Indicator}} rose from {{PreviousScore}} to {{CtixScore}}."
                 }
               }
             },
@@ -1551,16 +1551,16 @@
                 },
                 "customDetails": {
                   "CtixObject": "CtixId",
-                  "CtixScore": "CtixScore",
-                  "Sources": "Sources",
                   "Tlp": "Tlp",
-                  "CtixCreated": "CtixCreated",
+                  "Sources": "Sources",
+                  "Tags": "Tags",
+                  "CtixScore": "CtixScore",
                   "IndicatorType": "IndicatorType",
-                  "Tags": "Tags"
+                  "CtixCreated": "CtixCreated"
                 },
                 "alertDetailsOverride": {
-                  "alertDisplayNameFormat": "Cyware Intel Exchange: new high-risk indicator {{Indicator}}",
                   "alertSeverityColumnName": "AlertSeverity",
+                  "alertDisplayNameFormat": "Cyware Intel Exchange: new high-risk indicator {{Indicator}}",
                   "alertDescriptionFormat": "CTIX published the indicator {{Indicator}} ({{IndicatorType}}) with CTIX score {{CtixScore}}."
                 }
               }
@@ -1824,18 +1824,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -2085,7 +2078,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           },
                           {
                             "name": "IndicatorValue",
@@ -2289,6 +2282,43 @@
                         }
                       }
                     },
+                    "Get_CTIX_Base_URL": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['keyvault']['connectionId']"
+                          }
+                        },
+                        "method": "get",
+                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Secret_Key": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs",
+                            "outputs"
+                          ]
+                        }
+                      }
+                    },
+                    "Set_CTIX_Base_URL": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CTIXBaseUrl",
+                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Base_URL": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
                     "Handle_Key_Vault_Error": {
                       "type": "Scope",
                       "actions": {
@@ -2299,7 +2329,7 @@
                             "statusCode": 500,
                             "body": {
                               "status": "Failed",
-                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist and the Key Vault connection is authorized.')]"
+                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist and the Key Vault connection is authorized.')]"
                             }
                           }
                         },
@@ -2309,7 +2339,7 @@
                             "runStatus": "Failed",
                             "runError": {
                               "code": "KeyVaultSecretError",
-                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                             }
                           },
                           "runAfter": {
@@ -2338,7 +2368,7 @@
                                 "CtixId": "@{variables('CtixId')}",
                                 "Indicator": "@{variables('IndicatorValue')}",
                                 "Status": "Failed",
-                                "Message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
+                                "Message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
                                 "Details": "@{concat('Type: ', variables('IndicatorType'), ', reason: ', string(triggerBody()?['reason']))}"
                               }
                             ],
@@ -2357,7 +2387,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Get_CTIX_Base_URL": [
                           "Failed",
                           "TimedOut",
                           "Skipped"
@@ -2381,7 +2411,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Set_CTIX_Base_URL": [
                           "Succeeded"
                         ]
                       },
@@ -2415,7 +2445,7 @@
                               "statusCode": 401,
                               "body": {
                                 "status": "Failed",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault."
                               }
                             }
                           },
@@ -2425,7 +2455,7 @@
                               "runStatus": "Failed",
                               "runError": {
                                 "code": "@{outputs('Get_CTIX_OAuth_Token')?['statusCode']}",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                               }
                             },
                             "runAfter": {
@@ -2454,7 +2484,7 @@
                                   "CtixId": "@{variables('CtixId')}",
                                   "Indicator": "@{variables('IndicatorValue')}",
                                   "Status": "Failed",
-                                  "Message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault.",
+                                  "Message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault.",
                                   "Details": "@{concat('Type: ', variables('IndicatorType'), ', reason: ', string(triggerBody()?['reason']))}"
                                 }
                               ],
@@ -3229,7 +3259,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi).",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. Deploy this playbook into the same resource group and subscription as the Microsoft Sentinel workspace and enter the workspace name.",
               "5. Deploy the Delete Expired CTIX Indicators playbook as well, so that allowlisted indicators are removed from Microsoft Sentinel.",
               "6. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Microsoft Sentinel Contributor role on the workspace and the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
@@ -3312,18 +3342,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -3529,10 +3552,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "ResultsIngestionUrl": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -3566,6 +3585,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Process": {
                       "type": "Scope",
                       "actions": {
@@ -3609,11 +3640,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -3624,7 +3692,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -3641,7 +3709,7 @@
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/ingestion/watchlist/",
+                            "uri": "@{variables('CTIXBaseUrl')}/ingestion/watchlist/",
                             "headers": {
                               "Content-Type": "application/json",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -3697,7 +3765,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "GET",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(trim(string(triggerBody()?['value'])))}/basic/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(trim(string(triggerBody()?['value'])))}/basic/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -3925,6 +3993,11 @@
                             "value": "[variables('blanks')]"
                           }
                         ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
+                        ]
                       }
                     }
                   }
@@ -3938,9 +4011,6 @@
                         "id": "[[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', variables('workspace-location-inline'), '/managedApis/Keyvault')]"
                       }
                     }
-                  },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
                   },
                   "ResultsIngestionUrl": {
                     "value": "[[uri(reference(variables('ResultsDcrId'), '2024-03-11').endpoints.logsIngestion, concat('/dataCollectionRules/', reference(variables('ResultsDcrId'), '2024-03-11').immutableId, '/streams/Custom-CywareIntelExchangePlaybookResults?api-version=2023-01-01'))]"
@@ -3996,7 +4066,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
               "5. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
             ],
@@ -4074,18 +4144,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -4348,7 +4411,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           },
                           {
                             "name": "TaskState",
@@ -4519,6 +4582,43 @@
                         }
                       }
                     },
+                    "Get_CTIX_Base_URL": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['keyvault']['connectionId']"
+                          }
+                        },
+                        "method": "get",
+                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Secret_Key": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs",
+                            "outputs"
+                          ]
+                        }
+                      }
+                    },
+                    "Set_CTIX_Base_URL": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CTIXBaseUrl",
+                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Base_URL": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
                     "Handle_Key_Vault_Error": {
                       "type": "Scope",
                       "actions": {
@@ -4529,7 +4629,7 @@
                             "statusCode": 500,
                             "body": {
                               "status": "Failed",
-                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist and the Key Vault connection is authorized.')]"
+                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist and the Key Vault connection is authorized.')]"
                             }
                           }
                         },
@@ -4539,7 +4639,7 @@
                             "runStatus": "Failed",
                             "runError": {
                               "code": "KeyVaultSecretError",
-                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                             }
                           },
                           "runAfter": {
@@ -4568,7 +4668,7 @@
                                 "CtixId": "[variables('blanks')]",
                                 "Indicator": "@{triggerBody()?['indicatorValue']}",
                                 "Status": "Failed",
-                                "Message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
+                                "Message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
                                 "Details": "@{concat('Type: ', string(triggerBody()?['indicatorType']), ', TLP: ', string(triggerBody()?['tlp']), ', confidence: ', string(triggerBody()?['confidence']))}"
                               }
                             ],
@@ -4587,7 +4687,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Get_CTIX_Base_URL": [
                           "Failed",
                           "TimedOut",
                           "Skipped"
@@ -4611,7 +4711,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Set_CTIX_Base_URL": [
                           "Succeeded"
                         ]
                       },
@@ -4645,7 +4745,7 @@
                               "statusCode": 401,
                               "body": {
                                 "status": "Failed",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault."
                               }
                             }
                           },
@@ -4655,7 +4755,7 @@
                               "runStatus": "Failed",
                               "runError": {
                                 "code": "@{outputs('Get_CTIX_OAuth_Token')?['statusCode']}",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                               }
                             },
                             "runAfter": {
@@ -4684,7 +4784,7 @@
                                   "CtixId": "[variables('blanks')]",
                                   "Indicator": "@{triggerBody()?['indicatorValue']}",
                                   "Status": "Failed",
-                                  "Message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault.",
+                                  "Message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault.",
                                   "Details": "@{concat('Type: ', string(triggerBody()?['indicatorType']), ', TLP: ', string(triggerBody()?['tlp']), ', confidence: ', string(triggerBody()?['confidence']))}"
                                 }
                               ],
@@ -5142,7 +5242,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi).",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. Deploy this playbook into the same resource group and subscription as the Microsoft Sentinel workspace and enter the workspace name.",
               "5. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
             ],
@@ -5219,18 +5319,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -5436,10 +5529,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "ResultsIngestionUrl": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -5475,6 +5564,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Process": {
                       "type": "Scope",
                       "actions": {
@@ -5518,11 +5619,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -5533,7 +5671,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -5589,7 +5727,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "GET",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(triggerBody()?['indicatorId'])}/basic/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(triggerBody()?['indicatorId'])}/basic/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -5700,7 +5838,7 @@
                                 "type": "Http",
                                 "inputs": {
                                   "method": "POST",
-                                  "uri": "@{parameters('BaseUrl')}/ingestion/openapi/bulk-lookup/indicator/",
+                                  "uri": "@{variables('CTIXBaseUrl')}/ingestion/openapi/bulk-lookup/indicator/",
                                   "queries": {
                                     "page_size": "100"
                                   },
@@ -5854,7 +5992,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "POST",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/notes/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/notes/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -6039,6 +6177,11 @@
                             "value": "[variables('TemplateEmptyArray')]"
                           }
                         ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
+                        ]
                       }
                     }
                   }
@@ -6052,9 +6195,6 @@
                         "id": "[[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', variables('workspace-location-inline'), '/managedApis/Keyvault')]"
                       }
                     }
-                  },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
                   },
                   "ResultsIngestionUrl": {
                     "value": "[[uri(reference(variables('ResultsDcrId'), '2024-03-11').endpoints.logsIngestion, concat('/dataCollectionRules/', reference(variables('ResultsDcrId'), '2024-03-11').immutableId, '/streams/Custom-CywareIntelExchangePlaybookResults?api-version=2023-01-01'))]"
@@ -6110,7 +6250,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
               "5. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
             ],
@@ -6188,18 +6328,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -6405,10 +6538,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "ResultsIngestionUrl": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -6456,6 +6585,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Initialize_TagIds": {
                       "type": "InitializeVariable",
                       "inputs": {
@@ -6465,6 +6606,11 @@
                             "type": "array",
                             "value": "[variables('TemplateEmptyArray')]"
                           }
+                        ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
                         ]
                       }
                     },
@@ -6545,11 +6691,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -6560,7 +6743,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -6658,7 +6841,7 @@
                                         "type": "Http",
                                         "inputs": {
                                           "method": "GET",
-                                          "uri": "@{parameters('BaseUrl')}/ingestion/tags/",
+                                          "uri": "@{variables('CTIXBaseUrl')}/ingestion/tags/",
                                           "headers": {
                                             "Content-Type": "application/json",
                                             "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -6776,7 +6959,7 @@
                                               "type": "Http",
                                               "inputs": {
                                                 "method": "POST",
-                                                "uri": "@{parameters('BaseUrl')}/ingestion/tags/",
+                                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/tags/",
                                                 "headers": {
                                                   "Content-Type": "application/json",
                                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -6935,7 +7118,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "POST",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/bulk-action/add_tag/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/bulk-action/add_tag/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -6974,7 +7157,7 @@
                                 "type": "Http",
                                 "inputs": {
                                   "method": "POST",
-                                  "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/bulk-action/remove_tag/",
+                                  "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/bulk-action/remove_tag/",
                                   "headers": {
                                     "Content-Type": "application/json",
                                     "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -7055,7 +7238,7 @@
                                 "type": "Http",
                                 "inputs": {
                                   "method": "POST",
-                                  "uri": "@{parameters('BaseUrl')}/ingestion/openapi/bulk-lookup/indicator/",
+                                  "uri": "@{variables('CTIXBaseUrl')}/ingestion/openapi/bulk-lookup/indicator/",
                                   "queries": {
                                     "page_size": "100"
                                   },
@@ -7413,9 +7596,6 @@
                       }
                     }
                   },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
-                  },
                   "ResultsIngestionUrl": {
                     "value": "[[uri(reference(variables('ResultsDcrId'), '2024-03-11').endpoints.logsIngestion, concat('/dataCollectionRules/', reference(variables('ResultsDcrId'), '2024-03-11').immutableId, '/streams/Custom-CywareIntelExchangePlaybookResults?api-version=2023-01-01'))]"
                   }
@@ -7470,7 +7650,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
               "5. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
             ],
@@ -7548,18 +7728,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -7765,10 +7938,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "ResultsIngestionUrl": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -7816,6 +7985,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Initialize_TagIds": {
                       "type": "InitializeVariable",
                       "inputs": {
@@ -7825,6 +8006,11 @@
                             "type": "array",
                             "value": "[variables('TemplateEmptyArray')]"
                           }
+                        ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
                         ]
                       }
                     },
@@ -7888,11 +8074,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -7903,7 +8126,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -8001,7 +8224,7 @@
                                         "type": "Http",
                                         "inputs": {
                                           "method": "GET",
-                                          "uri": "@{parameters('BaseUrl')}/ingestion/tags/",
+                                          "uri": "@{variables('CTIXBaseUrl')}/ingestion/tags/",
                                           "headers": {
                                             "Content-Type": "application/json",
                                             "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -8119,7 +8342,7 @@
                                               "type": "Http",
                                               "inputs": {
                                                 "method": "POST",
-                                                "uri": "@{parameters('BaseUrl')}/ingestion/tags/",
+                                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/tags/",
                                                 "headers": {
                                                   "Content-Type": "application/json",
                                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -8265,7 +8488,7 @@
                           "type": "Http",
                           "inputs": {
                             "method": "GET",
-                            "uri": "@{parameters('BaseUrl')}/conversion/threat-bulletin/@{variables('BulletinId')}/",
+                            "uri": "@{variables('CTIXBaseUrl')}/conversion/threat-bulletin/@{variables('BulletinId')}/",
                             "headers": {
                               "Content-Type": "application/json",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -8329,7 +8552,7 @@
                           "type": "Http",
                           "inputs": {
                             "method": "PUT",
-                            "uri": "@{parameters('BaseUrl')}/conversion/threat-bulletin/@{variables('BulletinId')}/",
+                            "uri": "@{variables('CTIXBaseUrl')}/conversion/threat-bulletin/@{variables('BulletinId')}/",
                             "headers": {
                               "Content-Type": "application/json",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -8412,7 +8635,7 @@
                                     "type": "Http",
                                     "inputs": {
                                       "method": "GET",
-                                      "uri": "@{parameters('BaseUrl')}/conversion/threat-bulletin/",
+                                      "uri": "@{variables('CTIXBaseUrl')}/conversion/threat-bulletin/",
                                       "headers": {
                                         "Content-Type": "application/json",
                                         "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -9015,9 +9238,6 @@
                       }
                     }
                   },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
-                  },
                   "ResultsIngestionUrl": {
                     "value": "[[uri(reference(variables('ResultsDcrId'), '2024-03-11').endpoints.logsIngestion, concat('/dataCollectionRules/', reference(variables('ResultsDcrId'), '2024-03-11').immutableId, '/streams/Custom-CywareIntelExchangePlaybookResults?api-version=2023-01-01'))]"
                   }
@@ -9072,7 +9292,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
               "5. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
             ],
@@ -9151,18 +9371,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -9236,7 +9449,7 @@
             },
             "CTIXTags": {
               "type": "string",
-              "defaultValue": "",
+              "defaultValue": "created_from_sentinel",
               "metadata": {
                 "description": "Comma-separated tags for the created indicators. The tag created_from_sentinel is always added."
               }
@@ -9325,7 +9538,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           },
                           {
                             "name": "WindowStart",
@@ -9542,17 +9755,54 @@
                         }
                       }
                     },
+                    "Get_CTIX_Base_URL": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['keyvault']['connectionId']"
+                          }
+                        },
+                        "method": "get",
+                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Secret_Key": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs",
+                            "outputs"
+                          ]
+                        }
+                      }
+                    },
+                    "Set_CTIX_Base_URL": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CTIXBaseUrl",
+                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Base_URL": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
                     "Terminate_Key_Vault_Secret_Not_Available": {
                       "type": "Terminate",
                       "inputs": {
                         "runStatus": "Failed",
                         "runError": {
                           "code": "KeyVaultSecretError",
-                          "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                          "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Get_CTIX_Base_URL": [
                           "Failed",
                           "TimedOut",
                           "Skipped"
@@ -9576,7 +9826,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Set_CTIX_Base_URL": [
                           "Succeeded"
                         ]
                       },
@@ -9609,7 +9859,7 @@
                               "runStatus": "Failed",
                               "runError": {
                                 "code": "@{outputs('Get_CTIX_OAuth_Token')?['statusCode']}",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                               }
                             }
                           }
@@ -9908,7 +10158,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi).",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. Deploy this playbook into the same resource group and subscription as the Microsoft Sentinel workspace and enter the workspace name. The account that deploys the playbook needs Owner or User Access Administrator on the resource group, because the deployment assigns the Log Analytics Reader role to the playbook's managed identity."
             ],
             "postDeployment": [
@@ -9976,18 +10226,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -10145,7 +10388,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           },
                           {
                             "name": "IOCs",
@@ -11003,17 +11246,54 @@
                         }
                       }
                     },
+                    "Get_CTIX_Base_URL": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['keyvault']['connectionId']"
+                          }
+                        },
+                        "method": "get",
+                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Secret_Key": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs",
+                            "outputs"
+                          ]
+                        }
+                      }
+                    },
+                    "Set_CTIX_Base_URL": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CTIXBaseUrl",
+                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Base_URL": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
                     "Terminate_Key_Vault_Secret_Not_Available": {
                       "type": "Terminate",
                       "inputs": {
                         "runStatus": "Failed",
                         "runError": {
                           "code": "KeyVaultSecretError",
-                          "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                          "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Get_CTIX_Base_URL": [
                           "Failed",
                           "TimedOut",
                           "Skipped"
@@ -11037,7 +11317,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Set_CTIX_Base_URL": [
                           "Succeeded"
                         ]
                       },
@@ -11089,7 +11369,7 @@
                                   "path": "/Incidents/Comment",
                                   "body": {
                                     "incidentArmId": "@triggerBody()?['object']?['id']",
-                                    "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Create Indicator</b><br>Could not authenticate with Cyware Intel Exchange (status @{outputs('Get_CTIX_OAuth_Token')?['statusCode']}). Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault. No indicators were created.</p>"
+                                    "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Create Indicator</b><br>Could not authenticate with Cyware Intel Exchange (status @{outputs('Get_CTIX_OAuth_Token')?['statusCode']}). Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault. No indicators were created.</p>"
                                   }
                                 }
                               }
@@ -11101,7 +11381,7 @@
                               "runStatus": "Failed",
                               "runError": {
                                 "code": "@{outputs('Get_CTIX_OAuth_Token')?['statusCode']}",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                               }
                             },
                             "runAfter": {
@@ -11538,7 +11818,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi).",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import)."
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import)."
             ],
             "postDeployment": [
               "**a. Authorize the Key Vault connection**",
@@ -11621,18 +11901,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -11910,7 +12183,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           }
                         ]
                       }
@@ -12095,6 +12368,43 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Handle_Key_Vault_Error": {
                           "type": "Scope",
                           "actions": {
@@ -12109,7 +12419,7 @@
                                   "CtixId": "@{''}",
                                   "Section": "Status",
                                   "Item": "Failed",
-                                  "Detail": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
+                                  "Detail": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
                                   "Source": "[variables('blanks')]",
                                   "Tlp": "[variables('blanks')]",
                                   "ObjectType": "[variables('blanks')]",
@@ -12146,7 +12456,7 @@
                                 "statusCode": 500,
                                 "body": {
                                   "status": "Failed",
-                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                                 }
                               },
                               "runAfter": {
@@ -12164,7 +12474,7 @@
                                 "runStatus": "Failed",
                                 "runError": {
                                   "code": "KeyVaultSecretError",
-                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                                 }
                               },
                               "runAfter": {
@@ -12177,7 +12487,7 @@
                             }
                           },
                           "runAfter": {
-                            "Get_CTIX_Secret_Key": [
+                            "Get_CTIX_Base_URL": [
                               "Failed",
                               "TimedOut",
                               "Skipped"
@@ -12201,7 +12511,7 @@
                             }
                           },
                           "runAfter": {
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -13074,7 +13384,7 @@
                                     "CtixId": "@{''}",
                                     "Section": "Status",
                                     "Item": "Failed",
-                                    "Detail": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault.",
+                                    "Detail": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault.",
                                     "Source": "[variables('blanks')]",
                                     "Tlp": "[variables('blanks')]",
                                     "ObjectType": "[variables('blanks')]",
@@ -13111,7 +13421,7 @@
                                   "statusCode": 401,
                                   "body": {
                                     "status": "Failed",
-                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                                   }
                                 },
                                 "runAfter": {
@@ -13129,7 +13439,7 @@
                                   "runStatus": "Failed",
                                   "runError": {
                                     "code": "CTIXAuthenticationError",
-                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                                   }
                                 },
                                 "runAfter": {
@@ -13264,7 +13574,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (Owner or User Access Administrator on the resource group)."
             ],
             "postDeployment": [
@@ -13341,18 +13651,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -13459,7 +13762,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           },
                           {
                             "name": "IOCs",
@@ -14023,17 +14326,54 @@
                         }
                       }
                     },
+                    "Get_CTIX_Base_URL": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['keyvault']['connectionId']"
+                          }
+                        },
+                        "method": "get",
+                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Secret_Key": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs",
+                            "outputs"
+                          ]
+                        }
+                      }
+                    },
+                    "Set_CTIX_Base_URL": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CTIXBaseUrl",
+                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Base_URL": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
                     "Terminate_Key_Vault_Secret_Not_Available": {
                       "type": "Terminate",
                       "inputs": {
                         "runStatus": "Failed",
                         "runError": {
                           "code": "KeyVaultSecretError",
-                          "message": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                          "message": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Get_CTIX_Base_URL": [
                           "Failed",
                           "TimedOut",
                           "Skipped"
@@ -14057,7 +14397,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Set_CTIX_Base_URL": [
                           "Succeeded"
                         ]
                       },
@@ -14798,7 +15138,7 @@
                                   "path": "/Incidents/Comment",
                                   "body": {
                                     "incidentArmId": "@triggerBody()?['object']?['id']",
-                                    "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Indicator details</b><br>CTIX authentication failed. Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault.</p>"
+                                    "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Indicator details</b><br>CTIX authentication failed. Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault.</p>"
                                   }
                                 }
                               }
@@ -14810,7 +15150,7 @@
                               "runStatus": "Failed",
                               "runError": {
                                 "code": "CTIXAuthenticationError",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault."
                               }
                             },
                             "runAfter": {
@@ -14901,7 +15241,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import)."
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import)."
             ],
             "postDeployment": [
               "**a. Authorize the Key Vault connection**",
@@ -14985,18 +15325,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -15288,10 +15621,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "IngestionUrl": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -15321,6 +15650,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Initialize_Page": {
                       "type": "InitializeVariable",
                       "inputs": {
@@ -15330,6 +15671,11 @@
                             "type": "integer",
                             "value": 1
                           }
+                        ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
                         ]
                       }
                     },
@@ -15376,11 +15722,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -15391,7 +15774,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -15416,7 +15799,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "GET",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/watchlist/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/watchlist/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -15525,7 +15908,7 @@
                                   "type": "Http",
                                   "inputs": {
                                     "method": "GET",
-                                    "uri": "@{parameters('BaseUrl')}/ingestion/watchlist/@{variables('WatchlistId')}/feeds/",
+                                    "uri": "@{variables('CTIXBaseUrl')}/ingestion/watchlist/@{variables('WatchlistId')}/feeds/",
                                     "headers": {
                                       "Content-Type": "application/json",
                                       "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -15776,7 +16159,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "GET",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(trim(string(triggerBody()?['value'])))}/basic/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/indicator/@{encodeUriComponent(trim(string(triggerBody()?['value'])))}/basic/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -15994,9 +16377,6 @@
                       }
                     }
                   },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
-                  },
                   "IngestionUrl": {
                     "value": "[[reference(resourceId('Microsoft.Resources/deployments', variables('ResultsTableDeploymentName')), '2025-04-01').outputs.ingestionUrl.value]"
                   }
@@ -16051,7 +16431,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (Owner or User Access Administrator on the resource group)."
             ],
             "postDeployment": [
@@ -16132,18 +16512,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of Cyware Intel Exchange. Only secure, HTTPS based URLs are allowed. Example: https://yourtenant.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -16250,7 +16623,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           },
                           {
                             "name": "IOCs",
@@ -16819,17 +17192,54 @@
                         }
                       }
                     },
+                    "Get_CTIX_Base_URL": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['keyvault']['connectionId']"
+                          }
+                        },
+                        "method": "get",
+                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Secret_Key": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs",
+                            "outputs"
+                          ]
+                        }
+                      }
+                    },
+                    "Set_CTIX_Base_URL": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CTIXBaseUrl",
+                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Base_URL": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
                     "Terminate_Key_Vault_Secret_Not_Available": {
                       "type": "Terminate",
                       "inputs": {
                         "runStatus": "Failed",
                         "runError": {
                           "code": "KeyVaultSecretError",
-                          "message": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                          "message": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Get_CTIX_Base_URL": [
                           "Failed",
                           "TimedOut",
                           "Skipped"
@@ -16853,7 +17263,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Set_CTIX_Base_URL": [
                           "Succeeded"
                         ]
                       },
@@ -17373,7 +17783,7 @@
                                   "path": "/Incidents/Comment",
                                   "body": {
                                     "incidentArmId": "@triggerBody()?['object']?['id']",
-                                    "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Watchlist occurrences</b><br>CTIX authentication failed. Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault.</p>"
+                                    "message": "<p class=\"editor-paragraph\"><b>Cyware Intel Exchange - Watchlist occurrences</b><br>CTIX authentication failed. Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault.</p>"
                                   }
                                 }
                               }
@@ -17385,7 +17795,7 @@
                               "runStatus": "Failed",
                               "runError": {
                                 "code": "CTIXAuthenticationError",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault."
                               }
                             },
                             "runAfter": {
@@ -17476,7 +17886,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import)."
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import)."
             ],
             "postDeployment": [
               "**a. Authorize the Key Vault connection**",
@@ -17560,18 +17970,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -17816,10 +18219,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "WorkspaceCustomerId": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -17870,6 +18269,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Initialize_IngestionState": {
                       "type": "InitializeVariable",
                       "inputs": {
@@ -17879,6 +18290,11 @@
                             "type": "string",
                             "value": "[variables('blanks')]"
                           }
+                        ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
                         ]
                       }
                     },
@@ -17942,11 +18358,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -17957,7 +18410,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -18199,7 +18652,7 @@
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/ingestion/ingestion-api/ingest_bundle/",
+                            "uri": "@{variables('CTIXBaseUrl')}/ingestion/ingestion-api/ingest_bundle/",
                             "headers": {
                               "Content-Type": "application/json",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -18243,7 +18696,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "GET",
-                                "uri": "@{parameters('BaseUrl')}/openapi/ingestion-status/@{body('Push_bundle_to_CTIX')?['task_id']}/",
+                                "uri": "@{variables('CTIXBaseUrl')}/openapi/ingestion-status/@{body('Push_bundle_to_CTIX')?['task_id']}/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -18411,7 +18864,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "POST",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/list/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/list/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -18629,9 +19082,6 @@
                       }
                     }
                   },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
-                  },
                   "WorkspaceCustomerId": {
                     "value": "[[reference(variables('WorkspaceId'), '2025-07-01').customerId]"
                   },
@@ -18715,7 +19165,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. In CTIX, create a custom STIX source and collection for the alerts (Administration → Integration Management → STIX Source). Default names: source Microsoft Sentinel, collection Microsoft Sentinel Alerts. If they don't exist, CTIX stores the data under the source Import and the collection STIX2.",
               "5. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
               "6. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Log Analytics Reader role on the workspace and the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
@@ -18800,18 +19250,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -18940,10 +19383,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "WorkspaceCustomerId": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -18982,6 +19421,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Initialize_IngestionState": {
                       "type": "InitializeVariable",
                       "inputs": {
@@ -18991,6 +19442,11 @@
                             "type": "string",
                             "value": "[variables('blanks')]"
                           }
+                        ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
                         ]
                       }
                     },
@@ -19071,11 +19527,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -19086,7 +19579,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -19351,7 +19844,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "POST",
-                                "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/list/",
+                                "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/list/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -19395,7 +19888,7 @@
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/ingestion/ingestion-api/ingest_bundle/",
+                            "uri": "@{variables('CTIXBaseUrl')}/ingestion/ingestion-api/ingest_bundle/",
                             "headers": {
                               "Content-Type": "application/json",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -19439,7 +19932,7 @@
                               "type": "Http",
                               "inputs": {
                                 "method": "GET",
-                                "uri": "@{parameters('BaseUrl')}/openapi/ingestion-status/@{body('Push_bundle_to_CTIX')?['task_id']}/",
+                                "uri": "@{variables('CTIXBaseUrl')}/openapi/ingestion-status/@{body('Push_bundle_to_CTIX')?['task_id']}/",
                                 "headers": {
                                   "Content-Type": "application/json",
                                   "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -19592,7 +20085,7 @@
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/list/",
+                            "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/list/",
                             "headers": {
                               "Content-Type": "application/json",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -19734,9 +20227,6 @@
                       }
                     }
                   },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
-                  },
                   "WorkspaceCustomerId": {
                     "value": "[[reference(variables('WorkspaceId'), '2025-07-01').customerId]"
                   },
@@ -19815,7 +20305,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. In CTIX, create a custom STIX source and collection for the incidents (Administration → Integration Management → STIX Source). Default names: source Microsoft Sentinel, collection Microsoft Sentinel Incidents. If they don't exist, CTIX stores the data under the source Import and the collection STIX2.",
               "5. The CTIX Open API credential must belong to a CTIX user that is allowed to create intel (ingest STIX bundles).",
               "6. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
@@ -19887,18 +20377,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -20264,7 +20747,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           }
                         ]
                       }
@@ -20725,6 +21208,43 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Handle_Key_Vault_Error": {
                           "type": "Scope",
                           "actions": {
@@ -20735,7 +21255,7 @@
                                   "TimeGenerated": "@{utcNow()}",
                                   "SearchId": "@{workflow()?['run']?['name']}",
                                   "RowType": "Status",
-                                  "Message": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
+                                  "Message": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
                                   "Query": "@{outputs('Compose_Cql')}",
                                   "TotalMatches": "@null",
                                   "ReturnedCount": "@null",
@@ -20784,7 +21304,7 @@
                                 "statusCode": 500,
                                 "body": {
                                   "status": "Failed",
-                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                                 }
                               },
                               "runAfter": {
@@ -20802,7 +21322,7 @@
                                 "runStatus": "Failed",
                                 "runError": {
                                   "code": "KeyVaultSecretError",
-                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID and CTIX-Secret-Key from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                                  "message": "[[concat('Could not read the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL from Key Vault ', parameters('KeyVaultName'), '. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                                 }
                               },
                               "runAfter": {
@@ -20815,7 +21335,7 @@
                             }
                           },
                           "runAfter": {
-                            "Get_CTIX_Secret_Key": [
+                            "Get_CTIX_Base_URL": [
                               "Failed",
                               "TimedOut",
                               "Skipped"
@@ -20839,7 +21359,7 @@
                             }
                           },
                           "runAfter": {
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -21168,7 +21688,7 @@
                                     "TimeGenerated": "@{utcNow()}",
                                     "SearchId": "@{workflow()?['run']?['name']}",
                                     "RowType": "Status",
-                                    "Message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault.",
+                                    "Message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault.",
                                     "Query": "@{outputs('Compose_Cql')}",
                                     "TotalMatches": "@null",
                                     "ReturnedCount": "@null",
@@ -21217,7 +21737,7 @@
                                   "statusCode": 401,
                                   "body": {
                                     "status": "Failed",
-                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                                   }
                                 },
                                 "runAfter": {
@@ -21235,7 +21755,7 @@
                                   "runStatus": "Failed",
                                   "runError": {
                                     "code": "CTIXAuthenticationError",
-                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                    "message": "CTIX authentication failed. Verify the CTIX Base URL (for example https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                                   }
                                 },
                                 "runAfter": {
@@ -21370,7 +21890,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (Owner or User Access Administrator on the resource group)."
             ],
             "postDeployment": [
@@ -21451,18 +21971,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault that stores the CTIX Access ID and Secret Key as the secrets CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault that stores the CTIX Access ID, Secret Key and Base URL as the secrets CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -21668,10 +22181,6 @@
                     "$connections": {
                       "type": "Object"
                     },
-                    "BaseUrl": {
-                      "type": "String",
-                      "defaultValue": "[variables('blanks')]"
-                    },
                     "ResultsIngestionUrl": {
                       "type": "String",
                       "defaultValue": "[variables('blanks')]"
@@ -21708,6 +22217,18 @@
                     }
                   },
                   "actions": {
+                    "Initialize_CTIXBaseUrl": {
+                      "type": "InitializeVariable",
+                      "inputs": {
+                        "variables": [
+                          {
+                            "name": "CTIXBaseUrl",
+                            "type": "string",
+                            "value": "[variables('blanks')]"
+                          }
+                        ]
+                      }
+                    },
                     "Process": {
                       "type": "Scope",
                       "actions": {
@@ -21751,11 +22272,48 @@
                             }
                           }
                         },
+                        "Get_CTIX_Base_URL": {
+                          "type": "ApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connection": {
+                                "name": "@parameters('$connections')['keyvault']['connectionId']"
+                              }
+                            },
+                            "method": "get",
+                            "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Secret_Key": [
+                              "Succeeded"
+                            ]
+                          },
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Set_CTIX_Base_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CTIXBaseUrl",
+                            "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                          },
+                          "runAfter": {
+                            "Get_CTIX_Base_URL": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
                         "Get_CTIX_access_token": {
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/oauth2/token/",
+                            "uri": "@{variables('CTIXBaseUrl')}/oauth2/token/",
                             "headers": {
                               "Content-Type": "application/x-www-form-urlencoded",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)"
@@ -21766,7 +22324,7 @@
                             "Get_CTIX_Access_ID": [
                               "Succeeded"
                             ],
-                            "Get_CTIX_Secret_Key": [
+                            "Set_CTIX_Base_URL": [
                               "Succeeded"
                             ]
                           },
@@ -21805,7 +22363,7 @@
                           "type": "Http",
                           "inputs": {
                             "method": "POST",
-                            "uri": "@{parameters('BaseUrl')}/ingestion/threat-data/bulk-action/analyst_score/",
+                            "uri": "@{variables('CTIXBaseUrl')}/ingestion/threat-data/bulk-action/analyst_score/",
                             "headers": {
                               "Content-Type": "application/json",
                               "User-Agent": "cyware/intel-exchange (microsoft-sentinel/1.0.0)",
@@ -21852,7 +22410,7 @@
                                 "type": "Http",
                                 "inputs": {
                                   "method": "POST",
-                                  "uri": "@{parameters('BaseUrl')}/ingestion/openapi/bulk-lookup/indicator/",
+                                  "uri": "@{variables('CTIXBaseUrl')}/ingestion/openapi/bulk-lookup/indicator/",
                                   "queries": {
                                     "page_size": "100"
                                   },
@@ -22157,6 +22715,11 @@
                             "value": "[variables('TemplateEmptyArray')]"
                           }
                         ]
+                      },
+                      "runAfter": {
+                        "Initialize_CTIXBaseUrl": [
+                          "Succeeded"
+                        ]
                       }
                     }
                   }
@@ -22170,9 +22733,6 @@
                         "id": "[[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.Web/locations/', variables('workspace-location-inline'), '/managedApis/Keyvault')]"
                       }
                     }
-                  },
-                  "BaseUrl": {
-                    "value": "[[if(endsWith(trim(parameters('CTIXBaseURL')), '/'), substring(trim(parameters('CTIXBaseURL')), 0, sub(length(trim(parameters('CTIXBaseURL'))), 1)), trim(parameters('CTIXBaseURL')))]"
                   },
                   "ResultsIngestionUrl": {
                     "value": "[[uri(reference(variables('ResultsDcrId'), '2024-03-11').endpoints.logsIngestion, concat('/dataCollectionRules/', reference(variables('ResultsDcrId'), '2024-03-11').immutableId, '/streams/Custom-CywareIntelExchangePlaybookResults?api-version=2023-01-01'))]"
@@ -22228,7 +22788,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example https://yourtenant.cyware.com/ctixapi.",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. The Microsoft Sentinel workspace is in the same resource group as the playbook.",
               "5. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
             ],
@@ -22306,18 +22866,11 @@
                 "description": "Name of the playbook (Logic App)."
               }
             },
-            "CTIXBaseURL": {
-              "type": "string",
-              "minLength": 1,
-              "metadata": {
-                "description": "Base URL of the Cyware Intel Exchange Open API, e.g. https://<tenant>.cyware.com/ctixapi"
-              }
-            },
             "KeyVaultName": {
               "type": "string",
               "minLength": 1,
               "metadata": {
-                "description": "Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as secrets named CTIX-Access-ID and CTIX-Secret-Key."
+                "description": "Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL."
               }
             },
             "TenantId": {
@@ -22571,7 +23124,7 @@
                           {
                             "name": "CTIXBaseUrl",
                             "type": "string",
-                            "value": "[[if(endsWith(parameters('CTIXBaseURL'), '/'), take(parameters('CTIXBaseURL'), sub(length(parameters('CTIXBaseURL')), 1)), parameters('CTIXBaseURL'))]"
+                            "value": "[variables('blanks')]"
                           },
                           {
                             "name": "ObjectIds",
@@ -22781,6 +23334,43 @@
                         }
                       }
                     },
+                    "Get_CTIX_Base_URL": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['keyvault']['connectionId']"
+                          }
+                        },
+                        "method": "get",
+                        "path": "/secrets/@{encodeURIComponent('CTIX-Base-URL')}/value"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Secret_Key": [
+                          "Succeeded"
+                        ]
+                      },
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs",
+                            "outputs"
+                          ]
+                        }
+                      }
+                    },
+                    "Set_CTIX_Base_URL": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CTIXBaseUrl",
+                        "value": "@{if(endsWith(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), '/'), substring(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))), 0, sub(length(trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], '')))), 1)), trim(string(coalesce(body('Get_CTIX_Base_URL')?['value'], ''))))}"
+                      },
+                      "runAfter": {
+                        "Get_CTIX_Base_URL": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
                     "Handle_Key_Vault_Error": {
                       "type": "Scope",
                       "actions": {
@@ -22791,7 +23381,7 @@
                             "statusCode": 500,
                             "body": {
                               "status": "Failed",
-                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist and the Key Vault connection is authorized.')]"
+                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist and the Key Vault connection is authorized.')]"
                             }
                           }
                         },
@@ -22801,7 +23391,7 @@
                             "runStatus": "Failed",
                             "runError": {
                               "code": "KeyVaultSecretError",
-                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
+                              "message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]"
                             }
                           },
                           "runAfter": {
@@ -22830,7 +23420,7 @@
                                 "CtixId": "@{triggerBody()?['ctixId']}",
                                 "Indicator": "[variables('blanks')]",
                                 "Status": "Failed",
-                                "Message": "[[concat('Could not read the secrets ''CTIX-Access-ID'' and ''CTIX-Secret-Key'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
+                                "Message": "[[concat('Could not read the secrets ''CTIX-Access-ID'', ''CTIX-Secret-Key'' and ''CTIX-Base-URL'' from Key Vault ''', parameters('KeyVaultName'), '''. Verify the secrets exist, the Key Vault connection is authorized, and the authorizing account has Get and List permissions on secrets.')]",
                                 "Details": "@{concat('Object type: ', coalesce(triggerBody()?['objectType'], 'indicator'))}"
                               }
                             ],
@@ -22849,7 +23439,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Get_CTIX_Base_URL": [
                           "Failed",
                           "TimedOut",
                           "Skipped"
@@ -22873,7 +23463,7 @@
                         }
                       },
                       "runAfter": {
-                        "Get_CTIX_Secret_Key": [
+                        "Set_CTIX_Base_URL": [
                           "Succeeded"
                         ]
                       },
@@ -22907,7 +23497,7 @@
                               "statusCode": 401,
                               "body": {
                                 "status": "Failed",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL, Access ID and Secret Key stored in Key Vault."
                               }
                             }
                           },
@@ -22917,7 +23507,7 @@
                               "runStatus": "Failed",
                               "runError": {
                                 "code": "@{outputs('Get_CTIX_OAuth_Token')?['statusCode']}",
-                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault."
+                                "message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault."
                               }
                             },
                             "runAfter": {
@@ -22946,7 +23536,7 @@
                                   "CtixId": "@{triggerBody()?['ctixId']}",
                                   "Indicator": "[variables('blanks')]",
                                   "Status": "Failed",
-                                  "Message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi) and the CTIX Access ID and Secret Key stored in Key Vault.",
+                                  "Message": "CTIX authentication failed. Verify the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi), Access ID and Secret Key stored in Key Vault.",
                                   "Details": "@{concat('Object type: ', coalesce(triggerBody()?['objectType'], 'indicator'))}"
                                 }
                               ],
@@ -23807,7 +24397,7 @@
             "prerequisites": [
               "1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL (e.g. https://yourtenant.cyware.com/ctixapi).",
               "2. Create or identify an Azure Key Vault and note its name and Tenant ID.",
-              "3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named CTIX-Access-ID and CTIX-Secret-Key (Key vault → Objects → Secrets → Generate/Import).",
+              "3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named CTIX-Access-ID, CTIX-Secret-Key and CTIX-Base-URL (Key vault → Objects → Secrets → Generate/Import).",
               "4. Deploy this playbook into the same resource group and subscription as the Microsoft Sentinel workspace and enter the workspace name.",
               "5. The account that deploys the playbook needs permission to create role assignments (Owner or User Access Administrator on the resource group), because the playbook's managed identity is given the Microsoft Sentinel Contributor role on the workspace and the Monitoring Metrics Publisher role on the data collection rule for the playbook results."
             ],
@@ -24365,11 +24955,11 @@
         "contentSchemaVersion": "3.0.0",
         "displayName": "Cyware Intel Exchange",
         "publisherDisplayName": "Cyware",
-        "descriptionHtml": "<p><strong>Note:</strong> Please refer to the following before installing the solution:</p>\n<p>• Review the solution <a href=\"https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/Cyware%20Intel%20Exchange/ReleaseNotes.md\">Release Notes</a></p>\n<p>• There may be <a href=\"https://aka.ms/sentinelsolutionsknownissues\">known issues</a> pertaining to this Solution, please refer to them before installing.</p>\n<p>The <a href=\"https://www.cyware.com/products/threat-intelligence-platform-tip\">Cyware Intel Exchange (CTIX)</a> solution for Microsoft Sentinel ingests Indicators of Compromise (IOCs) published by CTIX into the Microsoft Sentinel Threat Intelligence platform as STIX 2.1 indicators, and lets analysts work with CTIX directly from Microsoft Sentinel. It provides a data connector, parsers, analytic rules, workbooks and playbooks to look up, create, enrich and manage CTIX indicators, push Microsoft Sentinel incidents and alerts to CTIX, and match CTIX watchlist indicators against your data.</p>\n<p><strong>Underlying Microsoft Technologies used:</strong></p>\n<p>This solution takes a dependency on the following technologies, and some of these dependencies either may be in <a href=\"https://azure.microsoft.com/support/legal/preview-supplemental-terms/\">Preview</a> state or might result in additional ingestion or operational costs:</p>\n<ol type=\"a\">\n<li><p><a href=\"https://learn.microsoft.com/azure/sentinel/stix-objects-api\">Microsoft Sentinel Threat Intelligence Upload Indicators API</a></p>\n</li>\n<li><p><a href=\"https://azure.microsoft.com/services/functions/#overview\">Azure Functions</a></p>\n</li>\n<li><p><a href=\"https://azure.microsoft.com/services/logic-apps/\">Azure Logic Apps</a></p>\n</li>\n<li><p><a href=\"https://learn.microsoft.com/azure/azure-monitor/logs/logs-ingestion-api-overview\">Azure Monitor Logs Ingestion API</a></p>\n</li>\n<li><p><a href=\"https://azure.microsoft.com/products/key-vault\">Azure Key Vault</a></p>\n</li>\n</ol>\n<p><strong>Data Connectors:</strong> 1, <strong>Parsers:</strong> 2, <strong>Workbooks:</strong> 2, <strong>Analytic Rules:</strong> 5, <strong>Playbooks:</strong> 18</p>\n<p><a href=\"https://aka.ms/azuresentinel\">Learn more about Microsoft Sentinel</a> | <a href=\"https://aka.ms/azuresentinelsolutionsdoc\">Learn more about Solutions</a></p>\n",
+        "descriptionHtml": "<p><strong>Note:</strong> Please refer to the following before installing the solution:</p>\n<p>• Review the solution <a href=\"https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/Cyware%20Intel%20Exchange/ReleaseNotes.md\">Release Notes</a></p>\n<p>• There may be <a href=\"https://aka.ms/sentinelsolutionsknownissues\">known issues</a> pertaining to this Solution, please refer to them before installing.</p>\n<p>The <a href=\"https://www.cyware.com/products/threat-intelligence-platform-tip\">Cyware Intel Exchange (CTIX)</a> solution for Microsoft Sentinel ingests CTIX threat intelligence into Microsoft Sentinel and lets analysts act on it without switching tools. Its data connector ingests Indicators of Compromise (IOCs) published by CTIX as STIX 2.1 indicators in Microsoft Sentinel threat intelligence. Analysts can look up, create, enrich, and manage CTIX indicators, and send Microsoft Sentinel incidents and alerts to CTIX. Analytics rules match CTIX watchlist indicators against your data, and workbooks and parsers help you investigate and report on the results.</p>\n<p><strong>Underlying Microsoft Technologies used:</strong></p>\n<p>This solution takes a dependency on the following technologies, and some of these dependencies either may be in <a href=\"https://azure.microsoft.com/support/legal/preview-supplemental-terms/\">Preview</a> state or might result in additional ingestion or operational costs:</p>\n<ol type=\"a\">\n<li><p><a href=\"https://learn.microsoft.com/azure/sentinel/stix-objects-api\">Microsoft Sentinel Threat Intelligence Upload Indicators API</a></p>\n</li>\n<li><p><a href=\"https://azure.microsoft.com/services/functions/#overview\">Azure Functions</a></p>\n</li>\n<li><p><a href=\"https://azure.microsoft.com/services/logic-apps/\">Azure Logic Apps</a></p>\n</li>\n<li><p><a href=\"https://learn.microsoft.com/azure/azure-monitor/logs/logs-ingestion-api-overview\">Azure Monitor Logs Ingestion API</a></p>\n</li>\n<li><p><a href=\"https://azure.microsoft.com/products/key-vault\">Azure Key Vault</a></p>\n</li>\n</ol>\n<p><strong>Data Connectors:</strong> 1, <strong>Parsers:</strong> 2, <strong>Workbooks:</strong> 2, <strong>Analytic Rules:</strong> 5, <strong>Playbooks:</strong> 18</p>\n<p><a href=\"https://aka.ms/azuresentinel\">Learn more about Microsoft Sentinel</a> | <a href=\"https://aka.ms/azuresentinelsolutionsdoc\">Learn more about Solutions</a></p>\n",
         "contentKind": "Solution",
         "contentProductId": "[variables('_solutioncontentProductId')]",
         "id": "[variables('_solutioncontentProductId')]",
-        "icon": "<img src=\"https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Logos/cyware-logo.svg\" width=\"75px\" height=\"75px\">",
+        "icon": "<img src=\"https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Logos/cyware-intel-exchange-logo.svg\" width=\"75px\" height=\"75px\">",
         "contentId": "[variables('_solutionId')]",
         "parentId": "[variables('_solutionId')]",
         "source": {

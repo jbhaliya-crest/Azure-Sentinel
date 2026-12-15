@@ -16,7 +16,7 @@ CTIX counts occurrences only for intel received after the keyword was added to t
 
 ### How it works
 
-1. It reads the CTIX Access ID and Secret Key from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
+1. It reads the CTIX Access ID, Secret Key and Base URL from Key Vault and gets an OAuth 2.0 token (`POST /oauth2/token/`, client credentials). Every CTIX call sends `Authorization: Bearer <token>` and `User-Agent: cyware/intel-exchange (microsoft-sentinel/1.0.0)`.
 2. It looks for the keyword with the same name as the value (ignoring case) in the watchlist, page by page with `GET /ingestion/watchlist/` (100 per page), because the API has no filter by name. It stops at the page where the keyword is found, or at the end of the watchlist.
 3. If the keyword is found, it reads all its occurrences with `GET /ingestion/watchlist/{watchlist_id}/feeds/`, 100 per page, until the last page. Each page is written to `CywareIntelExchangeWatchlistOccurrences_CL` as soon as it is read (through the Logs Ingestion API, with its managed identity), one row per occurrence, so a keyword with tens of thousands of occurrences is handled page by page.
 4. When the keyword has no occurrences, it writes one row instead (`Found` is true, `TotalOccurrences` is 0) and responds with HTTP 200.
@@ -45,7 +45,7 @@ CTIX counts occurrences only for intel received after the keyword was added to t
 
 1. Obtain a Cyware Intel Exchange (CTIX) Open API credential (Access ID and Secret Key) and the CTIX Base URL, for example `https://yourtenant.cyware.com/ctixapi`.
 2. Create or identify an Azure Key Vault and note its name and Tenant ID.
-3. Store the CTIX Access ID and Secret Key in the Key Vault as secrets named **`CTIX-Access-ID`** and **`CTIX-Secret-Key`** (Key vault → Objects → Secrets → Generate/Import).
+3. Store the CTIX Access ID, Secret Key and Base URL in the Key Vault as secrets named **`CTIX-Access-ID`**, **`CTIX-Secret-Key`** and **`CTIX-Base-URL`** (Key vault → Objects → Secrets → Generate/Import).
 4. The Microsoft Sentinel workspace is in the same resource group as the playbook, and the deploying account can create role assignments (**Owner** or **User Access Administrator** on the resource group).
 
 ### Deployment Instructions
@@ -53,8 +53,7 @@ CTIX counts occurrences only for intel received after the keyword was added to t
 1. To deploy the playbook, click the Deploy to Azure button. This launches the ARM template deployment wizard.
 2. Fill in the parameters:
    * **Playbook Name**: Name of the playbook (default: CywareIntelExchange-GetWatchlistOccurrences). Keep the default so the Cyware Intel Exchange Actions workbook selects it automatically.
-   * **CTIX Base URL**: Base URL of the Cyware Intel Exchange Open API, for example `https://yourtenant.cyware.com/ctixapi`.
-   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID and Secret Key are stored as the secrets `CTIX-Access-ID` and `CTIX-Secret-Key`.
+   * **Key Vault Name**: Name of the Azure Key Vault where the CTIX Access ID, Secret Key and Base URL are stored as the secrets `CTIX-Access-ID`, `CTIX-Secret-Key` and `CTIX-Base-URL`.
    * **Tenant Id**: Microsoft Entra ID tenant ID of the Key Vault (Azure Portal → Microsoft Entra ID → Overview).
    * **Workspace Name**: Name of the Microsoft Sentinel (Log Analytics) workspace. It must be in the same resource group as the playbook.
 
