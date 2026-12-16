@@ -50,7 +50,7 @@
     "_email": "[variables('email')]",
     "_solutionName": "Cyware Intel Exchange",
     "_solutionVersion": "3.0.0",
-    "solutionId": "cywarelabsinc1796721151700.microsoft-sentinel-solution-cywarectix",
+    "solutionId": "cywarelabsinc1709256751930.microsoft-sentinel-solution-cywarectix",
     "_solutionId": "[variables('solutionId')]",
     "uiConfigId1": "CywareIntelExchangeAPI",
     "_uiConfigId1": "[variables('uiConfigId1')]",
@@ -947,57 +947,57 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "IP",
                     "fieldMappings": [
                       {
-                        "columnName": "IPAddress",
-                        "identifier": "Address"
+                        "identifier": "Address",
+                        "columnName": "IPAddress"
                       }
-                    ],
-                    "entityType": "IP"
+                    ]
                   },
                   {
+                    "entityType": "DNS",
                     "fieldMappings": [
                       {
-                        "columnName": "DomainName",
-                        "identifier": "DomainName"
+                        "identifier": "DomainName",
+                        "columnName": "DomainName"
                       }
-                    ],
-                    "entityType": "DNS"
+                    ]
                   },
                   {
+                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "columnName": "Url",
-                        "identifier": "Url"
+                        "identifier": "Url",
+                        "columnName": "Url"
                       }
-                    ],
-                    "entityType": "URL"
+                    ]
                   },
                   {
+                    "entityType": "FileHash",
                     "fieldMappings": [
                       {
-                        "columnName": "FileHashAlgorithm",
-                        "identifier": "Algorithm"
+                        "identifier": "Algorithm",
+                        "columnName": "FileHashAlgorithm"
                       },
                       {
-                        "columnName": "FileHash",
-                        "identifier": "Value"
+                        "identifier": "Value",
+                        "columnName": "FileHash"
                       }
-                    ],
-                    "entityType": "FileHash"
+                    ]
                   }
                 ],
                 "eventGroupingSettings": {
                   "aggregationKind": "AlertPerResult"
                 },
                 "customDetails": {
-                  "PreviousClearedAs": "PreviousClearedAs",
-                  "Tlp": "Tlp",
-                  "CtixObject": "CtixId",
                   "Sources": "Sources",
+                  "PreviousClearedAs": "PreviousClearedAs",
+                  "CtixObject": "CtixId",
+                  "Tlp": "Tlp",
+                  "IndicatorType": "IndicatorType",
                   "Tags": "Tags",
-                  "CtixScore": "CtixScore",
-                  "IndicatorType": "IndicatorType"
+                  "CtixScore": "CtixScore"
                 },
                 "alertDetailsOverride": {
                   "alertDisplayNameFormat": "Cyware Intel Exchange: cleared indicator {{Indicator}} is active again",
@@ -1098,58 +1098,58 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "IP",
                     "fieldMappings": [
                       {
-                        "columnName": "IPAddress",
-                        "identifier": "Address"
+                        "identifier": "Address",
+                        "columnName": "IPAddress"
                       }
-                    ],
-                    "entityType": "IP"
+                    ]
                   },
                   {
+                    "entityType": "DNS",
                     "fieldMappings": [
                       {
-                        "columnName": "DomainName",
-                        "identifier": "DomainName"
+                        "identifier": "DomainName",
+                        "columnName": "DomainName"
                       }
-                    ],
-                    "entityType": "DNS"
+                    ]
                   },
                   {
+                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "columnName": "Url",
-                        "identifier": "Url"
+                        "identifier": "Url",
+                        "columnName": "Url"
                       }
-                    ],
-                    "entityType": "URL"
+                    ]
                   },
                   {
+                    "entityType": "FileHash",
                     "fieldMappings": [
                       {
-                        "columnName": "FileHashAlgorithm",
-                        "identifier": "Algorithm"
+                        "identifier": "Algorithm",
+                        "columnName": "FileHashAlgorithm"
                       },
                       {
-                        "columnName": "FileHash",
-                        "identifier": "Value"
+                        "identifier": "Value",
+                        "columnName": "FileHash"
                       }
-                    ],
-                    "entityType": "FileHash"
+                    ]
                   }
                 ],
                 "eventGroupingSettings": {
                   "aggregationKind": "AlertPerResult"
                 },
                 "customDetails": {
-                  "ClearedAs": "ClearedAs",
+                  "Sources": "Sources",
                   "CtixObject": "CtixId",
                   "Tlp": "Tlp",
-                  "Sources": "Sources",
-                  "Tags": "Tags",
-                  "CtixScore": "CtixScore",
                   "IndicatorType": "IndicatorType",
-                  "PreviousScore": "PreviousScore"
+                  "ClearedAs": "ClearedAs",
+                  "PreviousScore": "PreviousScore",
+                  "Tags": "Tags",
+                  "CtixScore": "CtixScore"
                 },
                 "alertDetailsOverride": {
                   "alertDisplayNameFormat": "Cyware Intel Exchange: high-risk indicator {{Indicator}} cleared ({{ClearedAs}})",
@@ -1252,9 +1252,9 @@
                   "aggregationKind": "AlertPerResult"
                 },
                 "customDetails": {
-                  "Examples": "Examples",
                   "NewHighRiskCount": "NewHighRiskCount",
-                  "DailyAverage": "DailyAverage"
+                  "DailyAverage": "DailyAverage",
+                  "Examples": "Examples"
                 },
                 "alertDetailsOverride": {
                   "alertDisplayNameFormat": "Cyware Intel Exchange: spike in new high-risk indicators ({{NewHighRiskCount}} in the last day)",
@@ -1355,57 +1355,57 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "IP",
                     "fieldMappings": [
                       {
-                        "columnName": "IPAddress",
-                        "identifier": "Address"
+                        "identifier": "Address",
+                        "columnName": "IPAddress"
                       }
-                    ],
-                    "entityType": "IP"
+                    ]
                   },
                   {
+                    "entityType": "DNS",
                     "fieldMappings": [
                       {
-                        "columnName": "DomainName",
-                        "identifier": "DomainName"
+                        "identifier": "DomainName",
+                        "columnName": "DomainName"
                       }
-                    ],
-                    "entityType": "DNS"
+                    ]
                   },
                   {
+                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "columnName": "Url",
-                        "identifier": "Url"
+                        "identifier": "Url",
+                        "columnName": "Url"
                       }
-                    ],
-                    "entityType": "URL"
+                    ]
                   },
                   {
+                    "entityType": "FileHash",
                     "fieldMappings": [
                       {
-                        "columnName": "FileHashAlgorithm",
-                        "identifier": "Algorithm"
+                        "identifier": "Algorithm",
+                        "columnName": "FileHashAlgorithm"
                       },
                       {
-                        "columnName": "FileHash",
-                        "identifier": "Value"
+                        "identifier": "Value",
+                        "columnName": "FileHash"
                       }
-                    ],
-                    "entityType": "FileHash"
+                    ]
                   }
                 ],
                 "eventGroupingSettings": {
                   "aggregationKind": "AlertPerResult"
                 },
                 "customDetails": {
+                  "Sources": "Sources",
                   "CtixObject": "CtixId",
                   "Tlp": "Tlp",
-                  "Sources": "Sources",
-                  "Tags": "Tags",
-                  "CtixScore": "CtixScore",
                   "IndicatorType": "IndicatorType",
-                  "PreviousScore": "PreviousScore"
+                  "PreviousScore": "PreviousScore",
+                  "Tags": "Tags",
+                  "CtixScore": "CtixScore"
                 },
                 "alertDetailsOverride": {
                   "alertDisplayNameFormat": "Cyware Intel Exchange: indicator {{Indicator}} rescored to {{CtixScore}}",
@@ -1506,62 +1506,62 @@
                 ],
                 "entityMappings": [
                   {
+                    "entityType": "IP",
                     "fieldMappings": [
                       {
-                        "columnName": "IPAddress",
-                        "identifier": "Address"
+                        "identifier": "Address",
+                        "columnName": "IPAddress"
                       }
-                    ],
-                    "entityType": "IP"
+                    ]
                   },
                   {
+                    "entityType": "DNS",
                     "fieldMappings": [
                       {
-                        "columnName": "DomainName",
-                        "identifier": "DomainName"
+                        "identifier": "DomainName",
+                        "columnName": "DomainName"
                       }
-                    ],
-                    "entityType": "DNS"
+                    ]
                   },
                   {
+                    "entityType": "URL",
                     "fieldMappings": [
                       {
-                        "columnName": "Url",
-                        "identifier": "Url"
+                        "identifier": "Url",
+                        "columnName": "Url"
                       }
-                    ],
-                    "entityType": "URL"
+                    ]
                   },
                   {
+                    "entityType": "FileHash",
                     "fieldMappings": [
                       {
-                        "columnName": "FileHashAlgorithm",
-                        "identifier": "Algorithm"
+                        "identifier": "Algorithm",
+                        "columnName": "FileHashAlgorithm"
                       },
                       {
-                        "columnName": "FileHash",
-                        "identifier": "Value"
+                        "identifier": "Value",
+                        "columnName": "FileHash"
                       }
-                    ],
-                    "entityType": "FileHash"
+                    ]
                   }
                 ],
                 "eventGroupingSettings": {
                   "aggregationKind": "AlertPerResult"
                 },
                 "customDetails": {
+                  "Sources": "Sources",
                   "CtixObject": "CtixId",
                   "Tlp": "Tlp",
-                  "Sources": "Sources",
-                  "Tags": "Tags",
-                  "CtixScore": "CtixScore",
                   "IndicatorType": "IndicatorType",
-                  "CtixCreated": "CtixCreated"
+                  "CtixCreated": "CtixCreated",
+                  "Tags": "Tags",
+                  "CtixScore": "CtixScore"
                 },
                 "alertDetailsOverride": {
-                  "alertSeverityColumnName": "AlertSeverity",
                   "alertDisplayNameFormat": "Cyware Intel Exchange: new high-risk indicator {{Indicator}}",
-                  "alertDescriptionFormat": "CTIX published the indicator {{Indicator}} ({{IndicatorType}}) with CTIX score {{CtixScore}}."
+                  "alertDescriptionFormat": "CTIX published the indicator {{Indicator}} ({{IndicatorType}}) with CTIX score {{CtixScore}}.",
+                  "alertSeverityColumnName": "AlertSeverity"
                 }
               }
             },
